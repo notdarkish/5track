@@ -54,7 +54,7 @@ input[type="checkbox"]:hover {
 }
 
 input[type="checkbox"]:focus-visible {
-    outline: 2px solid #A78BFA;
+    outline: 2px solid #FFFAF0;
     outline-offset: 3px;
 }
 
@@ -145,8 +145,8 @@ input[type="checkbox"]:checked::before {
 /* Calendar */
 :root {
     --day-complete: linear-gradient(135deg, #C08A2A 0%, #EBC463 28%, #FFF3C8 46%, #E6B54E 64%, #B57C20 100%);
-    --day-partial: #A78BFA;
-    --day-empty: #CDC6DC;
+    --day-partial: rgba(255, 250, 240, 0.72);
+    --day-empty: rgba(0, 0, 0, 0.3);
 }
 
 .calendar-header {
@@ -190,8 +190,9 @@ input[type="checkbox"]:checked::before {
     position: relative;
     border-radius: 6px;
     font-weight: 600;
-    color: #2D1B69;
+    color: white;
     background-color: var(--day-empty);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); /* An empty day looks like an unchecked box */
 }
 
 /* Polished gold: metallic gradient, bright top edge and a soft glow */
@@ -246,19 +247,21 @@ input[type="checkbox"]:checked::before {
 }
 
 .day.is-partial {
+    color: #24252C;
     background-color: var(--day-partial);
+    box-shadow: none;
 }
 
 /* Excused days: neither done nor missed */
 .day.is-excused {
-    color: white;
-    background: repeating-linear-gradient(135deg, rgba(167, 139, 250, 0.55) 0 4px, rgba(167, 139, 250, 0.3) 4px 8px);
+    background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.17) 0 4px, var(--day-empty) 4px 8px);
 }
 
 /* Days that haven't happened yet */
 .day.is-future {
     color: rgba(255, 255, 255, 0.6);
     background-color: rgba(255, 255, 255, 0.08);
+    box-shadow: none;
 }
 
 button.day {
@@ -284,7 +287,7 @@ button.day:disabled {
 }
 
 .day:focus-visible {
-    outline: 3px solid #A78BFA;
+    outline: 3px solid #EBC463;
     outline-offset: 2px;
 }
 
@@ -305,12 +308,12 @@ li.box {
 }
 
 li.box.is-next {
-    border-color: #A78BFA;
+    border-color: rgba(255, 255, 255, 0.8);
 }
 
 .countdown {
     flex-basis: 100%;
-    color: #F1ECFF;
+    color: #F2F2F5;
 }
 
 .countdown:empty {
@@ -351,7 +354,7 @@ li.box.is-next {
 
 .excused-button small {
     font-size: 0.8rem;
-    color: #F1ECFF;
+    color: #F2F2F5;
 }
 
 .excused-button:disabled,
@@ -381,10 +384,11 @@ li.box.is-next {
 }
 
 .excused-button[aria-pressed="true"] .switch {
-    background-color: #A78BFA;
+    background-color: #FFFAF0;
 }
 
 .excused-button[aria-pressed="true"] .switch::after {
+    background-color: #24252C;
     transform: translateX(18px);
 }
 
@@ -455,7 +459,7 @@ li.box.is-next {
     padding: 20px;
     overflow-y: auto;
     color: white;
-    background-color: #2B1257;
+    background-color: rgb(var(--glass, 24, 24, 30));
     border: 2px solid rgba(255, 255, 255, 0.25);
     border-radius: 16px;
 }
@@ -591,21 +595,8 @@ main button {
     text-shadow: inherit;
 }
 
-main :is(.day, .figure-button, .just-updated) {
+main :is(.day.is-partial, .day.is-complete, .figure-button, .just-updated) {
     text-shadow: none;
-}
-
-/* The empty days let some of the sky through, and don't shine at night */
-body[data-prayer] {
-    --day-empty: rgba(205, 198, 220, 0.82);
-}
-
-body[data-prayer="isha"] {
-    --day-empty: rgba(205, 198, 220, 0.3);
-}
-
-body[data-prayer="isha"] .day:not(.is-partial, .is-complete, .is-future) {
-    color: white;
 }
 
 /* When nobody touches the page, it leaves the place to the sky, a big clock and the next prayer. See ambient.js */
@@ -791,7 +782,7 @@ body[data-prayer="isha"] .ambient {
 .reminder figcaption {
     margin-top: 10px;
     font-size: 0.875rem;
-    color: #F1ECFF;
+    color: #F2F2F5;
 }
 
 /* Log in button, or name and log out button, next to the logo */
@@ -894,7 +885,7 @@ body[data-prayer="isha"] .ambient {
 .hint {
     margin-top: 4px;
     font-size: 0.9rem;
-    color: #D9CCF5;
+    color: #DADBE0;
 }
 
 .form-error {
@@ -905,7 +896,7 @@ body[data-prayer="isha"] .ambient {
     padding: 10px;
     font: inherit;
     font-weight: 700;
-    color: #2D1B69;
+    color: #24252C;
     background-color: #FFFAF0;
     border: none;
     border-radius: 10px;
@@ -932,7 +923,7 @@ a.link-button:hover {
 }
 
 a.main-button:hover {
-    color: #2D1B69;
+    color: #24252C;
 }
 
 .recovery-code {
