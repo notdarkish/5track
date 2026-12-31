@@ -183,16 +183,17 @@ test("encrypts the accounts of an older database at the next login", async () =>
 test("a stolen database shows nothing", async () => {
     const city = { name: "Cairo, Egypt", latitude: 30.06, longitude: 31.25, timeZone: "Africa/Cairo" };
     const { cookie, recoveryCode } = await signUp("secret", {
-        history: { "2025-03-14": ["fajr"] }, excused: ["2025-03-15"], qada: { asr: 4321 }, city
+        history: { "2025-03-14": ["maghrib"] }, excused: ["2025-03-15"], qada: { maghrib: 98765 }, city
     });
-    await send("PUT", "/api/prayers/2025-03-16/isha", { completed: true }, cookie);
+    await send("PUT", "/api/prayers/2025-03-16/maghrib", { completed: true }, cookie);
 
     const { rows: [{ id }] } = await db.execute("SELECT id FROM users WHERE username = 'secret'");
     let dump = "";
     for (const [table, column] of [["users", "id"], ["sessions", "user_id"], ["records", "user_id"], ["completed_prayers", "user_id"], ["qada", "user_id"]]) {
         dump += JSON.stringify((await db.execute({ sql: `SELECT * FROM ${table} WHERE ${column} = ?`, args: [id] })).rows);
     }
-    for (const secret of ["long password", recoveryCode, recoveryCode.replaceAll("-", ""), cookie.split("=")[1], "Cairo", "31.25", "2025-03", "fajr", "isha", "asr", "excused", "4321"]) {
+    // Only long words: the encrypted text is made of random letters, where a short one like "asr" can appear by luck
+    for (const secret of ["long password", recoveryCode, recoveryCode.replaceAll("-", ""), cookie.split("=")[1], "Cairo", "31.25", "2025-03", "maghrib", "excused", "98765"]) {
         assert.ok(!dump.includes(secret), secret);
     }
 
