@@ -122,7 +122,7 @@ input[type="checkbox"]:checked::before {
 
 .logo {
     display: block;
-    height: 48px;
+    height: 52px;
 }
 
 /* Prayer name and time on the same line */
@@ -470,6 +470,9 @@ li.box.is-next {
 }
 
 .sky-color,
+.sky-night,
+.shooting-star,
+.birds,
 .stars,
 .moon,
 .sun,
@@ -565,7 +568,7 @@ li.box.is-next {
     border-radius: 50%;
     background-color: var(--sun-color);
     transform: translate(var(--sun-x), var(--sun-y));
-    transition: transform 7s cubic-bezier(0.2, 0.6, 0.3, 1), background-color 3s ease, opacity 3s ease;
+    transition: transform 4s cubic-bezier(0.2, 0.6, 0.3, 1), background-color 3s ease, opacity 3s ease;
 }
 
 /* The light around the sun, it slowly breathes */
@@ -575,7 +578,206 @@ li.box.is-next {
     inset: -260px;
     border-radius: 50%;
     background: radial-gradient(closest-side, var(--sun-glow) 20%, transparent);
-    animation: sun-glow 8s ease-in-out infinite alternate;
+    animation: sun-glow 4s ease-in-out infinite alternate;
+}
+
+/* Drawn once, then only moved, so the animation stays light */
+.sun,
+.sun::before,
+.sun::after,
+.cloud,
+.birds {
+    will-change: transform;
+}
+
+/* Rays that turn around the sun */
+.sun::after {
+    content: "";
+    position: absolute;
+    inset: -240px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(var(--sun-glow) 0deg 7deg, transparent 13deg 24deg, var(--sun-glow) 30deg);
+    mask-image: radial-gradient(closest-side, transparent 27%, black 29%, transparent 95%);
+    animation: sun-rays 50s linear infinite;
+}
+
+@keyframes sun-rays {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+/* Fajr: the sun rises and the night leaves, then it starts again */
+.sky[data-prayer="fajr"] .sun {
+    animation: sunrise 26s ease-out infinite;
+}
+
+.sky[data-prayer="fajr"] .sky-night {
+    animation: night-leaves 26s ease-out infinite;
+}
+
+@keyframes sunrise {
+    0% {
+        translate: 0 42vh;
+        opacity: 1;
+    }
+    60%,
+    88% {
+        translate: 0 0;
+        opacity: 1;
+    }
+    97%,
+    100% {
+        translate: 0 0;
+        opacity: 0;
+    }
+}
+
+@keyframes night-leaves {
+    0%,
+    100% {
+        opacity: 0.75;
+    }
+    50%,
+    86% {
+        opacity: 0;
+    }
+}
+
+/* Asr: the sun slowly goes down and comes back */
+.sky[data-prayer="asr"] .sun {
+    animation: sun-lowers 16s ease-in-out infinite alternate;
+}
+
+@keyframes sun-lowers {
+    from {
+        translate: -5vw -10vh;
+    }
+    to {
+        translate: 4vw 12vh;
+    }
+}
+
+/* Maghrib: the sun sets and the night comes, then it starts again */
+.sky[data-prayer="maghrib"] .sun {
+    animation: sunset 26s ease-in infinite;
+}
+
+.sky[data-prayer="maghrib"] .sky-night {
+    animation: night-comes 26s ease-in infinite;
+}
+
+@keyframes sunset {
+    0% {
+        translate: 0 -32vh;
+        opacity: 0;
+        animation-timing-function: linear;
+    }
+    8% {
+        translate: 0 -30vh;
+        opacity: 1;
+        animation-timing-function: ease-in-out;
+    }
+    75%,
+    100% {
+        translate: 0 42vh;
+        opacity: 1;
+    }
+}
+
+@keyframes night-comes {
+    0%,
+    45% {
+        opacity: 0;
+    }
+    80%,
+    90% {
+        opacity: 0.7;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+.sky-night {
+    inset: 0;
+    background: linear-gradient(#070A24, #2B1D5C);
+}
+
+/* Birds that cross the sky during the day, each one flaps its wings */
+.birds {
+    top: 32vh;
+    left: -200px;
+    width: 170px;
+    fill: none;
+    stroke: var(--land-front);
+    stroke-width: 3;
+    stroke-linecap: round;
+    animation: birds-fly 24s linear -6s infinite;
+}
+
+.birds path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: flap 0.7s ease-in-out infinite alternate;
+}
+
+.birds path:nth-child(2n) {
+    animation-duration: 0.55s;
+}
+
+@keyframes birds-fly {
+    50% {
+        transform: translate(calc(50vw + 100px), -9vh);
+    }
+    100% {
+        transform: translate(calc(100vw + 220px), 2vh);
+    }
+}
+
+@keyframes flap {
+    to {
+        transform: scaleY(-0.4);
+    }
+}
+
+/* Isha: shooting stars, hidden most of the time */
+.shooting-star {
+    top: 8vh;
+    left: 45vw;
+    width: 170px;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(to right, white, transparent);
+}
+
+.shooting-star.is-second {
+    top: 30vh;
+    left: 95vw;
+}
+
+.sky[data-prayer="isha"] .shooting-star {
+    animation: shooting-star 7s ease-in 2s infinite;
+}
+
+.sky[data-prayer="isha"] .shooting-star.is-second {
+    animation-duration: 11s;
+    animation-delay: 5s;
+}
+
+@keyframes shooting-star {
+    0% {
+        transform: rotate(-28deg) translateX(0);
+        opacity: 0;
+    }
+    3% {
+        opacity: 1;
+    }
+    16%,
+    100% {
+        transform: rotate(-28deg) translateX(-60vw);
+        opacity: 0;
+    }
 }
 
 @keyframes sun-glow {
@@ -595,6 +797,14 @@ li.box.is-next {
     border-radius: 50%;
     box-shadow: inset -22px 10px 0 0 #FFF3C8;
     filter: drop-shadow(0 0 18px rgba(255, 243, 200, 0.5));
+    animation: moon-floats 6s ease-in-out infinite alternate;
+}
+
+@keyframes moon-floats {
+    to {
+        translate: 0 14px;
+        rotate: -8deg;
+    }
 }
 
 /* Two groups of stars that twinkle in turn */
@@ -618,12 +828,16 @@ li.box.is-next {
     opacity: 1;
 }
 
+.sky[data-prayer="isha"] .sun {
+    opacity: 0;
+}
+
 .sky[data-prayer="isha"] .stars {
-    animation: twinkle 5s ease-in-out 3s infinite alternate;
+    animation: twinkle 2.4s ease-in-out 3s infinite alternate;
 }
 
 .sky[data-prayer="isha"] .stars.is-second {
-    animation-duration: 3.5s;
+    animation-duration: 1.7s;
 }
 
 .sky:is([data-prayer="fajr"], [data-prayer="maghrib"]) .stars {
@@ -646,7 +860,7 @@ li.box.is-next {
     border-radius: 28px;
     background-color: var(--cloud-color);
     transition: opacity 3s ease, background-color 3s ease;
-    animation: cloud-drift 110s linear -30s infinite;
+    animation: cloud-drift 45s linear -12s infinite;
 }
 
 .cloud::before {
@@ -664,18 +878,18 @@ li.box.is-next {
 .cloud.is-second {
     top: 42vh;
     scale: 0.7;
-    animation-duration: 150s;
-    animation-delay: -95s;
+    animation-duration: 60s;
+    animation-delay: -38s;
 }
 
 .cloud.is-third {
     top: 27vh;
     scale: 0.5;
-    animation-duration: 190s;
-    animation-delay: -125s;
+    animation-duration: 75s;
+    animation-delay: -50s;
 }
 
-.sky:not([data-prayer="isha"])[data-prayer] .cloud {
+.sky:not([data-prayer="isha"])[data-prayer] :is(.cloud, .birds) {
     opacity: 1;
 }
 
@@ -717,6 +931,11 @@ li.box.is-next {
     .sky *::before {
         animation-play-state: paused !important;
         transition: none !important;
+    }
+
+    /* These would stop halfway, with the sun hidden */
+    .sky[data-prayer] :is(.sun, .sky-night) {
+        animation: none;
     }
 }
 
@@ -775,13 +994,6 @@ li.box.is-next {
     }
     50% {
         background-position: 144px 100%; /* 3 waves further, and full */
-        transform: scale(1);
-    }
-    58% {
-        transform: scale(1.1);
-    }
-    68% {
-        transform: scale(1);
     }
     80% {
         color: transparent;
@@ -1000,7 +1212,7 @@ li.box.is-next {
     }
 
     .page-header .logo {
-        height: 32px;
+        height: 34px;
     }
 
     .account-info {
@@ -1128,6 +1340,14 @@ li.box.is-next {
         inset: -150px;
     }
 
+    .sun::after {
+        inset: -145px;
+    }
+
+    .birds {
+        width: 110px;
+    }
+
     .sky[data-prayer="dhuhr"] {
         --sun-y: max(23vh, 170px);
     }
@@ -1162,7 +1382,7 @@ li.box.is-next {
 /* Very narrow phones */
 @media (max-width: 360px) {
     .page-header .logo {
-        height: 26px;
+        height: 28px;
     }
 
     .account-name {
