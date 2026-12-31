@@ -3,59 +3,143 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
     <title>5Track</title>
+    <script src="js/calendar.js" defer></script>
+    <script src="js/script.js" defer></script>
 </head>
 <body>
-    <header>
-        <h1>5Track</h1>
-    </header>
+    <main class="columns">
+        <div class="column p-0">
+            <header class="mb-3">
+                <h1><img class="logo" src="images/logo.svg" alt="5Track"></h1>
+            </header>
+            <section class="framed is-flex is-flex-grow-1 is-flex-direction-column">
+                <h2 class="is-sr-only">Today's Prayers</h2>
+                <ol class="is-flex is-flex-grow-1 is-flex-direction-column">
+                    <li class="box is-flex is-flex-grow-1 is-align-items-center">
+                        <div class="prayer-info">
+                            <label class="is-size-3" for="fajr">Fajr</label>
+                            <time class="is-size-5" id="fajr-time">--:--</time>
+                        </div>
+                        <input type="checkbox" autocomplete="off" id="fajr">                        
+                    </li>
+                    <li class="box is-flex is-flex-grow-1 is-align-items-center">
+                        <div class="prayer-info">
+                            <label class="is-size-3" for="dhuhr">Dhuhr</label>
+                            <time class="is-size-5" id="dhuhr-time">--:--</time>
+                        </div>
+                        <input type="checkbox" autocomplete="off" id="dhuhr">                       
+                    </li>
+                    <li class="box is-flex is-flex-grow-1 is-align-items-center">
+                        <div class="prayer-info">
+                            <label class="is-size-3" for="asr">Asr</label>
+                            <time class="is-size-5" id="asr-time">--:--</time>
+                        </div>
+                        <input type="checkbox" autocomplete="off" id="asr">                        
+                    </li>
+                    <li class="box is-flex is-flex-grow-1 is-align-items-center">
+                        <div class="prayer-info">
+                            <label class="is-size-3" for="maghrib">Maghrib</label>
+                            <time class="is-size-5" id="maghrib-time">--:--</time>
+                        </div>
+                         <input type="checkbox" autocomplete="off" id="maghrib">
+                    </li>
+                    <li class="box is-flex is-flex-grow-1 is-align-items-center">
+                        <div class="prayer-info">
+                            <label class="is-size-3" for="isha">Isha</label>
+                            <time class="is-size-5" id="isha-time">--:--</time>
+                        </div>
+                        <input type="checkbox" autocomplete="off" id="isha">
+                    </li>
+                </ol>
+            </section>
+        </div>
 
-    <main>
-        <section>
-            <h2>Today's Prayers</h2>
-            <ol>
-                <li>
-                    <input type="checkbox" id="fajr">
-                    <label for="fajr">Fajr</label>
-                    <time datetime="06:05">06:05 AM</time>
-                </li>
-                <li>
-                    <input type="checkbox" id="dhuhr">
-                    <label for="dhuhr">Dhuhr</label>
-                    <time datetime="11:57">11:57 AM</time>
-                </li>
-                <li>
-                    <input type="checkbox" id="asr">
-                    <label for="asr">Asr</label>
-                    <time datetime="14:01">02:01 PM</time>
-                </li>
-                <li>
-                    <input type="checkbox" id="maghrib">
-                    <label for="maghrib">Maghrib</label>
-                    <time datetime="16:19">04:19 PM</time>
-                </li>
-                <li>
-                    <input type="checkbox" id="isha">
-                    <label for="isha">Isha</label>
-                    <time datetime="17:49">05:49 PM</time>
-                </li>
-            </ol>
-        </section>
-        <section>
-            <h2>Current Time</h2>
-            <p> Tuesday, December 29, 2026</p>
-            <p>
-                <time datetime="2026-12-29T14:30">02:30 PM</time>
-            </p>
+        <div class="column framed">
+            <section class="box is-flex is-flex-direction-column">
+                <h2 class="title is-4">Current Time</h2>
+                <div class="is-flex is-flex-direction-column is-flex-grow-1">
+                    <p class="is-size-5" id="current-date">&nbsp;</p>
+                    <p class="m-auto">
+                        <time class="clock-size" id="current-time">--:--</time>
+                    </p>
+                </div>
+            </section>
 
-            <h2>Calendar</h2>
-            <p>Coming soon!</p>
-        </section>
-        <section>
-            <h2>Streak</h2>
-            <img src="images/streak-stage-1.svg" alt="Stage 1 of the streak" width="200">
-
-        </section>
+            <section class="box is-flex is-flex-direction-column">
+                <div class="calendar-header">
+                    <h2 class="title is-4 mb-0">Calendar</h2>
+                    <div class="is-flex is-align-items-center">
+                        <button class="month-button" id="previous-month" type="button" aria-label="Previous month">&lsaquo;</button>
+                        <span id="calendar-month"></span>
+                        <button class="month-button" id="next-month" type="button" aria-label="Next month">&rsaquo;</button>
+                    </div>
+                </div>
+                <div class="calendar" id="calendar"></div>
+            </section>
+        </div>
+        <div class="column framed">
+            <section class="box is-flex is-flex-direction-column is-align-items-center is-justify-content-space-between">
+                <h2 class="title is-3">Streak</h2>
+                <img id="streak-image" src="images/streak-stage-1.svg" alt="Stage 1 of the streak" width="260">
+                <p class="is-size-4 has-text-centered" id="streak-text">Current streak: 0 days</p>
+            </section>
+            <section class="box is-flex is-flex-direction-column">
+                <h2 class="title is-4">Reminders</h2>
+                <ul class="reminder-list" tabindex="0" aria-label="Reminders">
+                    <li>
+                        <p>"But there came after them successors who neglected prayer and pursued desires; so they are going to meet evil."</p>
+                        <cite>Quran 19:59</cite>
+                    </li>
+                    <li>
+                        <p>"Except those who repent, believe and do righteousness; for those will enter Paradise and will not be wronged at all."</p>
+                        <cite>Quran 19:60</cite>
+                    </li>
+                    <li>
+                        <p>"So woe to those who pray [but] who are heedless of their prayer."</p>
+                        <cite>Quran 107:4-5</cite>
+                    </li>
+                    <li>
+                        <p>"Indeed, prayer has been decreed upon the believers a decree of specified times."</p>
+                        <cite>Quran 4:103</cite>
+                    </li>
+                    <li>
+                        <p>"Maintain with care the [obligatory] prayers and [in particular] the middle prayer and stand before Allah, devoutly obedient."</p>
+                        <cite>Quran 2:238</cite>
+                    </li>
+                    <li>
+                        <p>"O you who have believed, let not your wealth and your children divert you from remembrance of Allah. And whoever does that - then those are the losers."</p>
+                        <cite>Quran 63:9</cite>
+                    </li>
+                    <li>
+                        <p>"Between man and polytheism and unbelief is the abandonment of salat."</p>
+                        <cite>Sahih Muslim 82</cite>
+                    </li>
+                    <li>
+                        <p>"Whoever misses the Asr prayer (intentionally) then it is as if he lost his family and property."</p>
+                        <cite>Sahih al-Bukhari 552</cite>
+                    </li>
+                    <li>
+                        <p>"Whoever leaves the Asr prayer, all his (good) deeds will be annulled."</p>
+                        <cite>Sahih al-Bukhari 553</cite>
+                    </li>
+                    <li>
+                        <p>"If anyone forgets a prayer he should pray that prayer when he remembers it. There is no expiation except to pray the same."</p>
+                        <cite>Sahih al-Bukhari 597</cite>
+                    </li>
+                    <li>
+                        <p>"If there was a river at the door of anyone of you and he took a bath in it five times a day would you notice any dirt on him? [...] That is the example of the five prayers with which Allah blots out (annuls) evil deeds."</p>
+                        <cite>Sahih al-Bukhari 528</cite>
+                    </li>
+                </ul>
+            </section>
+        </div>
 
     </main>
     
