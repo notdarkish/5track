@@ -23,12 +23,64 @@ const STREAK_STAGES = [
 let today = null;
 let shownMonth = null; // YYYY-MM
 
+// Only used when logged in, null means the prayers are saved in the browser
+let accountHistory = null; // What the page shows
+let confirmedHistory = null; // What the server has saved
+let pendingSaves = 0;
+let lastSave = Promise.resolve();
+
+function isUsingAccount() {
+    return accountHistory !== null;
+}
+
+// Called by account.js once the account is loaded
+function useAccountHistory(history) {
+    accountHistory = history;
+    confirmedHistory = structuredClone(history);
+    showSavedPrayers();
+}
+
 function readHistory() {
+    if (isUsingAccount()) {
+        return accountHistory;
+    }
     try {
         return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
     } catch {
         return {};
     }
+}
+
+function setPrayer(history, day, prayer, completed) {
+    const others = (history[day] || []).filter(name => name !== prayer);
+    history[day] = completed ? [...others, prayer] : others;
+}
+
+// Sends the change to the server, one at a time so they arrive in order
+function saveToAccount(day, prayer, completed) {
+    setPrayer(accountHistory, day, prayer, completed);
+    pendingSaves++;
+    lastSave = lastSave.then(async () => {
+        try {
+            await savePrayer(day, prayer, completed); // In account.js
+            setPrayer(confirmedHistory, day, prayer, completed);
+            setPrayer(accountHistory, day, prayer, completed);
+            accountMessage.textContent = "";
+        } catch (error) {
+            console.error("Could not save the prayer:", error);
+            accountHistory[day] = [...(confirmedHistory[day] || [])];
+            accountMessage.textContent = "Could not save. Check your connection and try again.";
+        }
+        pendingSaves--;
+        if (pendingSaves === 0) {
+            const shown = checkboxes.filter(box => box.checked).map(box => box.id);
+            const saved = accountHistory[today] || [];
+            // Redraw only after a failed save, so animations aren't cut
+            if (shown.length !== saved.length || shown.some(id => !saved.includes(id))) {
+                showSavedPrayers();
+            }
+        }
+    });
 }
 
 function saveToday() {
@@ -149,7 +201,11 @@ function startDay(day) {
 
 for (const box of checkboxes) {
     box.addEventListener("change", () => {
-        saveToday();
+        if (isUsingAccount()) {
+            saveToAccount(today, box.id, box.checked);
+        } else {
+            saveToday();
+        }
         renderCalendar();
         renderStreak();
         box.classList.toggle("just-checked", box.checked); // Plays the animation

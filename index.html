@@ -12,12 +12,19 @@
     <title>5Track</title>
     <script src="js/calendar.js" defer></script>
     <script src="js/script.js" defer></script>
+    <script src="js/account.js" defer></script>
 </head>
 <body>
     <main class="columns">
         <div class="column p-0">
-            <header class="mb-3">
+            <header class="page-header mb-3">
                 <h1><img class="logo" src="images/logo.svg" alt="5Track"></h1>
+                <a class="account-button" id="login-link" href="login.html" hidden>Log in</a>
+                <div class="account-info" id="account-info" hidden>
+                    <span class="account-name" id="account-name"></span>
+                    <button class="account-button" id="logout-button" type="button">Log out</button>
+                </div>
+                <p class="account-message" id="account-message" role="status"></p>
             </header>
             <section class="framed is-flex is-flex-grow-1 is-flex-direction-column">
                 <h2 class="is-sr-only">Today's Prayers</h2>

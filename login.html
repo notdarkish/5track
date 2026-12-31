@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+    <title>Log in - 5Track</title>
+    <script src="js/login.js" defer></script>
+</head>
+<body>
+    <main class="login-page">
+        <a href="index.html"><img class="logo" src="images/logo.svg" alt="5Track, back to the homepage"></a>
+        <div class="framed">
+            <form class="box login-form" id="login-form">
+                <h1 class="title is-3" id="form-title">Log in</h1>
+                <div>
+                    <label for="username">Username</label>
+                    <input class="text-input" id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required>
+                </div>
+                <div>
+                    <label for="password">Password</label>
+                    <input class="text-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="password-hint" required>
+                    <p class="hint" id="password-hint" hidden>At least 8 characters. Keep it safe, it can't be reset.</p>
+                </div>
+                <p class="hint" id="import-hint" hidden>The prayers saved in this browser will be moved to your account.</p>
+                <p class="form-error" id="form-error" role="alert"></p>
+                <button class="main-button" id="submit-button" type="submit">Log in</button>
+                <p class="has-text-centered">
+                    <span id="switch-text">No account yet?</span>
+                    <button class="link-button" id="switch-button" type="button">Sign up</button>
+                </p>
+            </form>
+        </div>
+    </main>
+</body>
+</html>
