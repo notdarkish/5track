@@ -107,8 +107,9 @@ input[type="checkbox"]:checked::before {
 }
 
 .clock-size {
-    font-size: clamp(2.5rem, 5vw, 8rem);
+    font-size: clamp(2rem, 4vw, 6.5rem);
     font-weight: 700;
+    font-variant-numeric: tabular-nums; /* The clock doesn't move when the seconds change */
     color: white;
     white-space: nowrap;
 }
@@ -452,33 +453,56 @@ li.box.is-next {
     text-decoration: underline;
 }
 
-/* Reminders: the list scrolls inside its box */
-.reminder-list {
-    flex: 1 1 0;
-    min-height: 200px;
-    padding-right: 12px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(167, 139, 250, 0.6) transparent;
+/* The person praying, click to pause. Each part is only shown in its stages */
+.figure-button {
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
 }
 
-.reminder-list li {
-    flex-direction: column;
-    gap: 4px;
-    padding: 14px 0;
+.figure-button:focus-visible {
+    outline: 2px solid #FFFAF0;
+    outline-offset: 3px;
 }
 
-.reminder-list li:first-child {
-    padding-top: 0;
+.figure-button svg {
+    display: block;
+    max-width: 100%;
+    font-family: inherit;
 }
 
-.reminder-list li + li {
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+[data-stage="1"] :is(.stages-2-5, .stages-3-5, .stages-4-5, .stage-4, .stage-5),
+[data-stage="2"] :is(.stage-1, .stages-3-5, .stages-4-5, .stage-4, .stage-5),
+[data-stage="3"] :is(.stage-1, .stages-1-2, .stages-4-5, .stage-4, .stage-5),
+[data-stage="4"] :is(.stage-1, .stages-1-2, .stage-5),
+[data-stage="5"] :is(.stage-1, .stages-1-2, .stage-4) {
+    display: none;
 }
 
-.reminder-list cite {
+.bubble {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.bubble.is-shown {
+    opacity: 1;
+}
+
+/* The reminder of the day */
+.reminder {
+    margin: auto 0;
+}
+
+.reminder blockquote {
+    font-size: 1.15rem;
+    line-height: 1.5;
+}
+
+.reminder figcaption {
+    margin-top: 10px;
     font-size: 0.875rem;
-    font-style: normal;
     color: #C4B0FF;
 }
 
@@ -738,7 +762,7 @@ li.box.is-next {
     }
 
     .clock-size {
-        font-size: 3rem;
+        font-size: min(3rem, 12.5vw);
         line-height: 1.2;
     }
 
@@ -767,38 +791,12 @@ li.box.is-next {
         margin-bottom: 0;
     }
 
-    .streak-box img {
-        width: 190px;
+    .streak-box svg {
+        width: 230px;
     }
 
     .streak-box #streak-text {
         font-size: 1.1rem !important;
-    }
-
-    /* Reminders: one card at a time, swipe sideways for the next one */
-    .reminder-list {
-        flex: none;
-        display: flex;
-        gap: 12px;
-        min-height: 0;
-        margin: 0 -16px;
-        padding: 0 16px;
-        overflow-x: auto;
-        overflow-y: hidden;
-        scroll-snap-type: x mandatory;
-        scroll-padding: 0 16px;
-        scrollbar-width: none;
-    }
-
-    .reminder-list li,
-    .reminder-list li:first-child {
-        flex: 0 0 88%;
-        justify-content: space-between;
-        padding: 14px;
-        background-color: rgba(255, 255, 255, 0.07);
-        border: none;
-        border-radius: 10px;
-        scroll-snap-align: start;
     }
 
     .login-page {

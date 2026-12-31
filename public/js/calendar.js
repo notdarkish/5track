@@ -8,10 +8,9 @@ const monthElement = document.querySelector("#calendar-month");
 const previousButton = document.querySelector("#previous-month");
 const nextButton = document.querySelector("#next-month");
 
-const streakImage = document.querySelector("#streak-image");
 const streakText = document.querySelector("#streak-text");
 
-// Days in a row needed to unlock each streak image
+// Days in a row needed to unlock each streak design
 const STREAK_STAGES = [
     { stage: 5, days: 365 },
     { stage: 4, days: 100 },
@@ -182,8 +181,7 @@ function getStreak() {
 function renderStreak() {
     const streak = getStreak();
     const { stage } = STREAK_STAGES.find(({ days }) => streak >= days);
-    streakImage.src = `images/streak-stage-${stage}.svg`;
-    streakImage.alt = `Stage ${stage} of the streak`;
+    figure.dataset.stage = stage; // In figure.js, style.css shows the parts of each stage
     streakText.textContent = `Current streak: ${streak} ${streak === 1 ? "day" : "days"}`;
 }
 
@@ -228,6 +226,7 @@ function startDay(day) {
     shownMonth = day.slice(0, 7);
     editingElement.hidden = true;
     showSavedPrayers();
+    showReminder(day); // In reminders.js
 }
 
 for (const box of checkboxes) {

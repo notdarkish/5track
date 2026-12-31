@@ -7,6 +7,7 @@ const clockElement = document.querySelector("#current-time");
 
 let dateFormat;
 let clockFormat;
+let timeFormat;
 let dayFormat;
 let currentDay = null;
 let prayerTimes = new Map(); // day -> { times, lastAttempt }, times is null until loaded
@@ -15,7 +16,8 @@ let prayerTimes = new Map(); // day -> { times, lastAttempt }, times is null unt
 function createFormats() {
     const { timeZone } = city; // In city.js
     dateFormat = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", year: "numeric", month: "long", day: "numeric" });
-    clockFormat = new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", minute: "2-digit" });
+    clockFormat = new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    timeFormat = new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", minute: "2-digit" });
     dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
@@ -91,7 +93,7 @@ function showPrayerTimes(now) {
 
     PRAYERS.forEach((prayer, index) => {
         const timeElement = document.querySelector(`#${prayer}-time`);
-        timeElement.textContent = times ? clockFormat.format(times[index]) : "--:--";
+        timeElement.textContent = times ? timeFormat.format(times[index]) : "--:--";
         timeElement.dateTime = times ? times[index].toISOString() : "";
 
         const isNext = next?.index === index;
@@ -124,5 +126,11 @@ function changeCity() {
     update();
 }
 
+// Runs right when the second changes, so the clock never skips one
+function tick() {
+    update();
+    setTimeout(tick, 1000 - Date.now() % 1000);
+}
+
 changeCity();
-setInterval(update, 1000);
+tick();

@@ -18,7 +18,8 @@ And it led me to this! It's not the learning project I had planned, but it's one
 - Lets you check off each prayer, and correct past days if you forgot
 - Keeps count of the prayers you have to make up (qada)
 - Fills a calendar as you go, with complete days in gold
-- Counts your streak of complete days, with an image that changes as it grows
+- Counts your streak of complete days, with an animated person praying whose design changes as it grows
+- Shows one reminder about prayer per day, from the Quran or Sahih al-Bukhari
 - Works without an account, or with one to find your prayers on all your devices
 - Can be added to your phone's home screen like an app
 
@@ -29,6 +30,7 @@ And it led me to this! It's not the learning project I had planned, but it's one
 - SQLite for the database, hosted on [Turso](https://turso.tech)
 - [Vercel](https://vercel.com) to put it online
 - [Aladhan](https://aladhan.com/prayer-times-api) for the prayer times, and [Open-Meteo](https://open-meteo.com) for the city search
+- [Al Quran Cloud](https://alquran.cloud/api) and [hadith-api](https://github.com/fawazahmed0/hadith-api) for the daily reminders
 
 ## Run it on your computer
 
