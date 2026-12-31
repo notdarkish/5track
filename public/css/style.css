@@ -122,7 +122,7 @@ input[type="checkbox"]:checked::before {
 
 .logo {
     display: block;
-    height: 36px;
+    height: 44px;
 }
 
 /* Prayer name and time on the same line */
@@ -1263,7 +1263,7 @@ a.main-button:hover {
 /* Tablets: keeps the logo and the log in button on one line */
 @media (max-width: 1100px) {
     .page-header .logo {
-        height: 26px;
+        height: 33px;
     }
 }
 
@@ -1305,7 +1305,7 @@ a.main-button:hover {
     }
 
     .page-header .logo {
-        height: 24px;
+        height: 30px;
     }
 
     .account-info {
@@ -1476,7 +1476,7 @@ a.main-button:hover {
 /* Very narrow phones */
 @media (max-width: 360px) {
     .page-header .logo {
-        height: 20px;
+        height: 25px;
     }
 
     .account-name {
