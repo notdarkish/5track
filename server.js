@@ -23,7 +23,8 @@ function openDatabase(file) {
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY,
             username TEXT NOT NULL UNIQUE COLLATE NOCASE,
-            password_hash TEXT NOT NULL
+            password_hash TEXT NOT NULL,
+            city TEXT
         );
         CREATE TABLE IF NOT EXISTS sessions (
             token_hash TEXT PRIMARY KEY,
@@ -37,6 +38,10 @@ function openDatabase(file) {
             PRIMARY KEY (user_id, day, prayer)
         );
     `);
+    // Databases created before cities existed don't have this column
+    if (!db.prepare("PRAGMA table_info(users)").all().some(column => column.name === "city")) {
+        db.exec("ALTER TABLE users ADD COLUMN city TEXT");
+    }
     return db;
 }
 
@@ -62,6 +67,24 @@ function isValidDay(day) {
     }
     const date = new Date(`${day}T00:00:00Z`);
     return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(day);
+}
+
+// Returns the city as text for the database, or null if it isn't valid
+function serializeCity(city) {
+    const { name, latitude, longitude, timeZone } = city ?? {};
+    const isValid = typeof name === "string" && name.length > 0 && name.length <= 200
+        && Number.isFinite(latitude) && Math.abs(latitude) <= 90
+        && Number.isFinite(longitude) && Math.abs(longitude) <= 180
+        && typeof timeZone === "string" && timeZone.length > 0;
+    if (!isValid) {
+        return null;
+    }
+    try {
+        new Intl.DateTimeFormat("en-US", { timeZone }); // Throws if the time zone doesn't exist
+    } catch {
+        return null;
+    }
+    return JSON.stringify({ name, latitude, longitude, timeZone });
 }
 
 // Limits how often an address can try something, to slow down password guessing
@@ -124,7 +147,7 @@ function createApp(db) {
     function requireUser(req, res, next) {
         const token = getToken(req);
         req.user = token && db.prepare(`
-            SELECT users.id, users.username FROM sessions
+            SELECT users.id, users.username, users.city FROM sessions
             JOIN users ON users.id = sessions.user_id
             WHERE token_hash = ? AND expires_at > ?
         `).get(hashToken(token), Date.now());
@@ -177,7 +200,7 @@ function createApp(db) {
     });
 
     app.post("/api/signup", async (req, res) => {
-        const { username, password, history } = req.body ?? {};
+        const { username, password, history, city } = req.body ?? {};
         if (typeof username !== "string" || !/^[A-Za-z0-9_-]{3,30}$/.test(username)) {
             return res.status(400).json({ error: "Usernames need 3 to 30 letters, numbers, - or _." });
         }
@@ -193,8 +216,8 @@ function createApp(db) {
         db.exec("BEGIN");
         try {
             const { changes, lastInsertRowid } = db
-                .prepare("INSERT OR IGNORE INTO users (username, password_hash) VALUES (?, ?)")
-                .run(username, passwordHash);
+                .prepare("INSERT OR IGNORE INTO users (username, password_hash, city) VALUES (?, ?, ?)")
+                .run(username, passwordHash, serializeCity(city));
             if (changes === 0) {
                 db.exec("ROLLBACK");
                 return res.status(409).json({ error: "This username is already taken." });
@@ -240,7 +263,20 @@ function createApp(db) {
     });
 
     app.get("/api/me", requireUser, (req, res) => {
-        res.json({ username: req.user.username, history: getHistory(req.user.id) });
+        res.json({
+            username: req.user.username,
+            city: JSON.parse(req.user.city),
+            history: getHistory(req.user.id)
+        });
+    });
+
+    app.put("/api/city", requireUser, (req, res) => {
+        const city = serializeCity(req.body);
+        if (!city) {
+            return res.status(400).json({ error: "This city is not valid." });
+        }
+        db.prepare("UPDATE users SET city = ? WHERE id = ?").run(city, req.user.id);
+        res.status(204).end();
     });
 
     // One prayer at a time, so two devices can't erase each other's changes

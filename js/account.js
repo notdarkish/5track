@@ -25,6 +25,7 @@ async function showAccount() {
             accountName.textContent = account.username;
             accountName.title = account.username;
             useAccountHistory(account.history);
+            useCity(account.city); // In city.js, does nothing if the account has no city yet
         }
         accountInfo.hidden = !account;
         loginLink.hidden = Boolean(account);
@@ -44,6 +45,21 @@ async function savePrayer(day, prayer, completed) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ completed }),
         keepalive: true // Finishes even if the page is closed
+    });
+    if (response.status === 401) {
+        location.href = "login.html"; // The session expired
+    }
+    if (!response.ok) {
+        throw new Error(`Server answered with status ${response.status}`);
+    }
+}
+
+// Called by city.js when another city is chosen
+async function saveCity(newCity) {
+    const response = await fetch("/api/city", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newCity)
     });
     if (response.status === 401) {
         location.href = "login.html"; // The session expired
@@ -76,6 +92,7 @@ document.addEventListener("visibilitychange", async () => {
             location.reload(); // Logged out, or changed account, in another tab
         } else if (pendingSaves === 0) {
             useAccountHistory(account.history);
+            useCity(account.city);
         }
     } catch (error) {
         console.error("Could not refresh the prayers:", error);

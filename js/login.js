@@ -18,6 +18,14 @@ function readLocalHistory() {
     }
 }
 
+function readLocalCity() {
+    try {
+        return JSON.parse(localStorage.getItem("city")); // Saved by city.js
+    } catch {
+        return null;
+    }
+}
+
 function showMode() {
     const signup = isSignup();
     const title = signup ? "Sign up" : "Log in";
@@ -41,6 +49,7 @@ async function submitForm(event) {
     const body = { username: form.username.value.trim(), password: form.password.value };
     if (signup) {
         body.history = readLocalHistory();
+        body.city = readLocalCity();
     }
 
     errorElement.textContent = "";
