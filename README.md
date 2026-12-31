@@ -16,6 +16,7 @@ And it led me to this! It's not the learning project I had planned, but it's one
 
 - Shows the prayer times for your city, with a countdown to the next prayer
 - Paints a living sky that follows the prayers: the sun rises at Fajr and sets at Maghrib, then comes a dark night with the real stars above your city and the moon as it looks tonight
+- Leaves only the sky, a clock and the next prayer when nobody touches it for two minutes
 - Lets you check off each prayer, and correct past days if you forgot
 - Keeps count of the prayers you have to make up (qada)
 - Fills a calendar as you go, with complete days in gold

@@ -11,6 +11,7 @@ const clockElement = document.querySelector("#current-time");
 let dateFormat;
 let clockFormat;
 let timeFormat;
+let shortFormat;
 let dayFormat;
 let currentDay = null;
 let prayerTimes = new Map(); // day -> { times, lastAttempt }, times is null until loaded
@@ -21,6 +22,7 @@ function createFormats() {
     dateFormat = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", year: "numeric", month: "long", day: "numeric" });
     clockFormat = new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" });
     timeFormat = new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", minute: "2-digit" });
+    shortFormat = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit" });
     dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
@@ -150,6 +152,7 @@ function update() {
         getPrayerTimes(addDays(currentDay, DAYS_IN_ADVANCE), now); // Asks for more days before they are needed
     }
     showSky(getPrayerTimes(currentDay, now), now); // In sky.js
+    updateAmbient(now); // In ambient.js
 }
 
 // Called by city.js, everything depends on the city

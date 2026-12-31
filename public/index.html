@@ -35,6 +35,7 @@
     <script src="js/sky-shaders.js" defer></script>
     <script src="js/sky-moods.js" defer></script>
     <script src="js/sky.js" defer></script>
+    <script src="js/ambient.js" defer></script>
     <script src="js/script.js" defer></script>
     <script src="js/recovery.js" defer></script>
     <script src="js/account.js" defer></script>
@@ -117,6 +118,11 @@
         <div class="column framed">
             <section class="box clock-box is-flex is-flex-direction-column">
                 <h2 class="title is-4">Current Time</h2>
+                <button class="ambient-button" id="ambient-button" type="button" title="Show only the sky">
+                    <svg viewBox="0 0 24 24" width="24" aria-hidden="true">
+                        <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
                 <div class="is-flex is-flex-direction-column is-flex-grow-1">
                     <p class="is-size-5" id="current-date">&nbsp;</p>
                     <p><button class="link-button" id="city-button" type="button" aria-haspopup="dialog"></button></p>
@@ -233,6 +239,13 @@
         </div>
 
     </main>
+
+    <!-- What stays over the sky when nobody touches the page, see ambient.js -->
+    <div class="ambient" id="ambient" aria-hidden="true">
+        <p id="ambient-date"></p>
+        <p class="ambient-time" id="ambient-time">&nbsp;<small></small></p>
+        <p id="ambient-next"></p>
+    </div>
 
     <dialog class="dialog" id="city-dialog" aria-labelledby="city-title">
         <div class="dialog-header">
