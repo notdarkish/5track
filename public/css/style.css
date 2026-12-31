@@ -120,11 +120,6 @@ input[type="checkbox"]:checked::before {
     color: white;
 }
 
-.logo {
-    display: block;
-    height: 44px;
-}
-
 /* Prayer name and time on the same line */
 .prayer-info {
     display: flex;
@@ -862,8 +857,10 @@ body[data-prayer="isha"] .ambient {
     margin: 0 auto;
 }
 
-.login-page > a {
+.login-page > a,
+.login-page > a:hover {
     align-self: center;
+    color: white;
 }
 
 .login-form {
@@ -962,13 +959,6 @@ a.main-button:hover {
     outline-offset: 3px;
 }
 
-/* Tablets: keeps the logo and the log in button on one line */
-@media (max-width: 1100px) {
-    .page-header .logo {
-        height: 33px;
-    }
-}
-
 /* Phones: one simple column, without the frames around the boxes.
    Kept at the end of the file, so it replaces the rules above */
 @media (max-width: 768px) {
@@ -996,6 +986,10 @@ a.main-button:hover {
         margin-bottom: 12px;
     }
 
+    .title.is-2 {
+        font-size: 1.75rem;
+    }
+
     .title.is-3,
     .title.is-4 {
         font-size: 1.25rem;
@@ -1004,10 +998,6 @@ a.main-button:hover {
     /* Logo and account on one line */
     .page-header {
         gap: 8px 12px;
-    }
-
-    .page-header .logo {
-        height: 30px;
     }
 
     .account-info {
@@ -1143,10 +1133,6 @@ a.main-button:hover {
 
 /* Very narrow phones */
 @media (max-width: 360px) {
-    .page-header .logo {
-        height: 25px;
-    }
-
     .account-name {
         max-width: 80px;
     }
