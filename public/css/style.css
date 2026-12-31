@@ -543,3 +543,205 @@ li.box.is-next {
     outline: 2px solid #FFFAF0;
     outline-offset: 3px;
 }
+
+/* Phones: one simple column, without the frames around the boxes.
+   Kept at the end of the file, so it replaces the rules above */
+@media (max-width: 768px) {
+    body {
+        padding: 16px;
+    }
+
+    .columns {
+        min-height: 0;
+        margin: 0;
+    }
+
+    .framed {
+        padding: 0;
+        border: none;
+    }
+
+    .box {
+        flex: none;
+        padding: 16px;
+        box-shadow: none;
+    }
+
+    .box:not(:last-child) {
+        margin-bottom: 12px;
+    }
+
+    .title.is-3,
+    .title.is-4 {
+        font-size: 1.25rem;
+    }
+
+    /* Logo and account on one line */
+    .page-header {
+        gap: 8px 12px;
+    }
+
+    .page-header .logo {
+        height: 32px;
+    }
+
+    .account-info {
+        gap: 10px;
+    }
+
+    .account-name {
+        max-width: 100px;
+        font-size: 0.9rem;
+    }
+
+    .account-button {
+        padding: 6px 12px;
+        font-size: 0.9rem;
+    }
+
+    /* Prayers: name on the left, time next to the checkbox */
+    li.box {
+        position: relative;
+        gap: 14px;
+        min-height: 60px;
+        padding: 8px 16px;
+    }
+
+    li.box:not(:last-child) {
+        margin-bottom: 8px;
+    }
+
+    .prayer-info {
+        flex: 1;
+    }
+
+    .prayer-info label {
+        margin-right: auto;
+        font-size: 1.25rem !important; /* Bulma's size classes are !important too */
+    }
+
+    .prayer-info time {
+        font-size: 1.05rem !important;
+    }
+
+    /* Tapping anywhere on the row checks the prayer */
+    .prayer-info label::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+
+    .countdown {
+        font-size: 0.875rem;
+    }
+
+    .editing-day {
+        scroll-margin-top: 16px;
+        padding: 0 0 12px;
+    }
+
+    /* Clock first, then the date and the city */
+    .clock-box {
+        text-align: center;
+    }
+
+    .clock-box .title {
+        display: none;
+    }
+
+    .clock-box #current-date {
+        font-size: 1rem !important;
+    }
+
+    .clock-box .m-auto {
+        order: -1;
+    }
+
+    .clock-size {
+        font-size: 3rem;
+        line-height: 1.2;
+    }
+
+    /* Calendar: days big enough to tap */
+    .calendar {
+        grid-template-rows: 24px;
+        grid-auto-rows: 40px;
+        gap: 6px;
+    }
+
+    .month-button {
+        width: 40px;
+        height: 40px;
+    }
+
+    .calendar-header {
+        flex-wrap: nowrap;
+        margin-right: -10px;
+    }
+
+    .streak-box {
+        gap: 12px;
+    }
+
+    .streak-box .title {
+        margin-bottom: 0;
+    }
+
+    .streak-box img {
+        width: 190px;
+    }
+
+    .streak-box #streak-text {
+        font-size: 1.1rem !important;
+    }
+
+    /* Reminders: one card at a time, swipe sideways for the next one */
+    .reminder-list {
+        flex: none;
+        display: flex;
+        gap: 12px;
+        min-height: 0;
+        margin: 0 -16px;
+        padding: 0 16px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scroll-padding: 0 16px;
+        scrollbar-width: none;
+    }
+
+    .reminder-list li,
+    .reminder-list li:first-child {
+        flex: 0 0 88%;
+        justify-content: space-between;
+        padding: 14px;
+        background-color: rgba(255, 255, 255, 0.07);
+        border: none;
+        border-radius: 10px;
+        scroll-snap-align: start;
+    }
+
+    .login-page {
+        min-height: calc(100dvh - 32px);
+    }
+}
+
+/* Very narrow phones */
+@media (max-width: 360px) {
+    .page-header .logo {
+        height: 26px;
+    }
+
+    .account-name {
+        max-width: 80px;
+    }
+
+    .month-button {
+        width: 30px;
+    }
+
+    #calendar-month {
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+}
