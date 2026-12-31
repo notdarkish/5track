@@ -47,7 +47,7 @@ async function savePrayer(day, prayer, completed) {
         keepalive: true // Finishes even if the page is closed
     });
     if (response.status === 401) {
-        location.href = "login.html"; // The session expired
+        location.href = "/login"; // The session expired
     }
     if (!response.ok) {
         throw new Error(`Server answered with status ${response.status}`);
@@ -62,7 +62,7 @@ async function saveCity(newCity) {
         body: JSON.stringify(newCity)
     });
     if (response.status === 401) {
-        location.href = "login.html"; // The session expired
+        location.href = "/login"; // The session expired
     }
     if (!response.ok) {
         throw new Error(`Server answered with status ${response.status}`);

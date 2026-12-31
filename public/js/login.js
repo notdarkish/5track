@@ -1,4 +1,4 @@
-// The login page. The same form is used to log in and to sign up (login.html#signup).
+// The login page. The same form is used to log in and to sign up (/login#signup).
 const STORAGE_KEY = "completedPrayers"; // Same as in calendar.js
 
 const form = document.querySelector("#login-form");
@@ -68,7 +68,7 @@ async function submitForm(event) {
         if (signup) {
             localStorage.removeItem(STORAGE_KEY); // Now saved in the account
         }
-        location.href = "index.html";
+        location.href = "/";
     } catch {
         errorElement.textContent = "Could not reach the server. Is it running?";
     } finally {

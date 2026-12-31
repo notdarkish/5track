@@ -7,7 +7,7 @@ const { createAccounts, openDatabase } = require("./accounts.js");
 
 const app = express();
 app.disable("x-powered-by");
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] })); // /login opens login.html
 app.use("/api", createAccounts(openDatabase()));
 
 if (require.main === module) {
