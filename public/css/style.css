@@ -142,11 +142,18 @@ input[type="checkbox"]:checked::before {
     }
 }
 
-/* Calendar */
+/* Calendar. The inside of a day shows its prayers: a slot that fills with gold.
+   What is around it shows where you are: a ring around the selected day, and a dot on today */
 :root {
     --day-complete: linear-gradient(135deg, #C08A2A 0%, #EBC463 28%, #FFF3C8 46%, #E6B54E 64%, #B57C20 100%);
-    --day-partial: rgba(255, 250, 240, 0.72);
     --day-empty: rgba(0, 0, 0, 0.3);
+}
+
+/* How full a day is. It is described here so that calendar.js can animate it */
+@property --filled {
+    syntax: "<percentage>";
+    inherits: true;
+    initial-value: 0%;
 }
 
 .calendar-header {
@@ -179,7 +186,8 @@ input[type="checkbox"]:checked::before {
 }
 
 .weekday,
-.day {
+.day,
+.day.is-partial::after {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -192,7 +200,7 @@ input[type="checkbox"]:checked::before {
     font-weight: 600;
     color: white;
     background-color: var(--day-empty);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); /* An empty day looks like an unchecked box */
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 
 /* Polished gold: metallic gradient, bright top edge and a soft glow */
@@ -246,15 +254,23 @@ input[type="checkbox"]:checked::before {
     }
 }
 
-.day.is-partial {
-    color: #24252C;
-    background-color: var(--day-partial);
-    box-shadow: none;
+/* The gold goes up with each prayer, like in a glass. It is a second layer on top of the day,
+   with the same number in dark, and its top is cut off. --filled is set in calendar.js */
+.day.is-partial::after {
+    content: attr(data-number);
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    color: #3B2100;
+    text-shadow: none;
+    background: linear-gradient(to top, #C08A2A, #E6B54E calc(var(--filled) - 2px), #FFF3C8 0);
+    box-shadow: inherit;
+    clip-path: inset(calc(100% - var(--filled)) 0 0 0);
 }
 
 /* Excused days: neither done nor missed */
 .day.is-excused {
-    background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.17) 0 4px, var(--day-empty) 4px 8px);
+    background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0 4px, var(--day-empty) 4px 8px);
 }
 
 /* Days that haven't happened yet */
@@ -275,20 +291,40 @@ button.day:disabled {
     cursor: default;
 }
 
-.day.is-today {
-    outline: 2px solid white;
-    outline-offset: 2px;
+.day.is-today::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: white;
 }
 
-/* The day being edited, when it isn't today */
-.day.is-selected:not(.is-today) {
-    outline: 2px dashed #FFFAF0;
-    outline-offset: 2px;
+.day.is-today.is-complete::before {
+    background-color: #3B2100;
+}
+
+/* The ring is faint on the day under the mouse, dashed on the one reached with the keyboard, and white on the selected one */
+@media (hover: hover) {
+    button.day:hover:enabled {
+        outline: 2px solid rgba(255, 255, 255, 0.5);
+        outline-offset: 1px;
+    }
 }
 
 .day:focus-visible {
-    outline: 3px solid #EBC463;
-    outline-offset: 2px;
+    outline: 2px dashed white;
+    outline-offset: 1px;
+}
+
+button.day.is-selected:enabled {
+    outline: 2px solid white;
+    outline-offset: 1px;
+}
+
+.day.is-selected:focus-visible {
+    outline-width: 3px !important;
 }
 
 /* Shown above the prayers when another day is being edited */
@@ -595,7 +631,7 @@ main button {
     text-shadow: inherit;
 }
 
-main :is(.day.is-partial, .day.is-complete, .figure-button, .just-updated) {
+main :is(.day.is-complete, .figure-button, .just-updated) {
     text-shadow: none;
 }
 

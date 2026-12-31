@@ -20,6 +20,9 @@ const STREAK_STAGES = [
     { stage: 1, days: 0 }
 ];
 
+// How high the gold is in a day, for each number of prayers. Almost even steps, that never cut the number in the middle
+const LEVELS = ["0%", "17%", "34%", "65%", "80%", "100%"];
+
 const editingElement = document.querySelector("#editing-day");
 const editingText = document.querySelector("#editing-text");
 const excusedButton = document.querySelector("#excused-button");
@@ -75,8 +78,10 @@ function createDay(day, completed, isExcused) {
     element.type = "button";
     element.className = "day";
     element.dataset.day = day;
-    element.textContent = Number(day.slice(-2));
-    element.style.setProperty("--day-number", Number(day.slice(-2)));
+    const number = Number(day.slice(-2));
+    element.textContent = number;
+    element.dataset.number = number; // Written again in dark on the gold, in style.css
+    element.style.setProperty("--day-number", number);
 
     if (day === today) {
         element.classList.add("is-today");
@@ -99,15 +104,13 @@ function createDay(day, completed, isExcused) {
         element.classList.add("is-excused");
     } else if (completed > 0) {
         element.classList.add("is-partial");
+        element.style.setProperty("--filled", LEVELS[completed]);
     }
 
     // Shown on hover, and read by screen readers
     const summary = `${completed} of ${checkboxes.length} prayers${isExcused ? ", excused" : ""}`;
     element.title = `${summary}, click to edit`;
-    const hiddenText = document.createElement("span");
-    hiddenText.className = "is-sr-only";
-    hiddenText.textContent = `, ${summary}`;
-    element.append(hiddenText);
+    element.setAttribute("aria-label", `${number}, ${summary}`);
     return element;
 }
 
@@ -228,13 +231,19 @@ function startDay(day) {
 
 for (const box of checkboxes) {
     box.addEventListener("change", () => {
+        const before = (readHistory()[selectedDay] || []).length;
         savePrayer(selectedDay, box.id, box.checked);
         renderCalendar();
         updateStreak();
         box.classList.toggle("just-checked", box.checked); // Plays the animation
 
-        if (box.checked && checkboxes.every(checkbox => checkbox.checked)) {
-            calendarElement.querySelector(".is-selected")?.classList.add("just-completed");
+        // The gold goes up or down in the calendar, or shines when the day is complete
+        const dayElement = calendarElement.querySelector(".is-selected"); // Null when another month is shown
+        const completed = checkboxes.filter(checkbox => checkbox.checked).length;
+        if (completed === checkboxes.length) {
+            dayElement?.classList.add("just-completed");
+        } else if (!isStill.matches) { // In sky.js
+            dayElement?.animate({ "--filled": [LEVELS[before], LEVELS[completed]] }, { duration: 600, easing: "ease-out" });
         }
     });
     box.addEventListener("animationend", () => box.classList.remove("just-checked"));
