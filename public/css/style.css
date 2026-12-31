@@ -613,8 +613,8 @@ body[data-prayer] :is(.box, .account-button) {
     background-color: rgba(var(--glass), var(--glass-opacity, 0.46));
 }
 
-/* These have small letters, in front of the shining water */
-body[data-prayer] :is(.qada-button, .excused-button) {
+/* These are darker: they have small letters or a long text, in front of the city and the shining water */
+body[data-prayer] :is(.qada-button, .excused-button, .reminder-box) {
     background-color: rgba(var(--glass), 0.6);
 }
 
