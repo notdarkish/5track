@@ -231,8 +231,9 @@ document.addEventListener("visibilitychange", () => {
     }
 });
 window.addEventListener("online", tryRefresh);
+// Firefox doesn't say that the internet is back to a page that was opened without it, so this also looks from time to time
 setInterval(() => {
-    if (account && readChanges().length > 0) {
+    if (accountMessage.textContent || (account && readChanges().length > 0)) {
         tryRefresh();
     }
 }, RETRY_CHANGES);

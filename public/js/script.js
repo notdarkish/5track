@@ -163,10 +163,11 @@ function changeCity() {
     update();
 }
 
-// Runs right when the second changes, so the clock never skips one
+// Runs right when the second changes. The next time is planned before showing this one,
+// because Firefox can be a little early, and the clock would then skip a second
 function tick() {
-    update();
     setTimeout(tick, 1000 - Date.now() % 1000);
+    update();
 }
 
 changeCity();
