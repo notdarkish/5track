@@ -5,8 +5,9 @@ const SLOW_CONNECTION = 4000; // After this time, the saved copy is shown
 
 const FILES = [
     "/", "/login", "/manifest.json", "/css/style.css",
-    "/js/account.js", "/js/calendar.js", "/js/city.js", "/js/figure.js", "/js/login.js", "/js/qada.js",
-    "/js/recovery.js", "/js/reminders.js", "/js/script.js", "/js/sky.js",
+    "/js/account.js", "/js/calendar.js", "/js/city.js", "/js/figure.js", "/js/login.js",
+    "/js/qada.js", "/js/recovery.js", "/js/reminders.js", "/js/script.js",
+    "/js/sky.js", "/js/sky-city.js", "/js/sky-moods.js", "/js/sky-shaders.js", "/js/sky-stars.js",
     "/images/check.svg", "/images/favicon.svg", "/images/gold-wave.svg", "/images/logo.svg",
     "https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css",
     "https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap"

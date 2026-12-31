@@ -315,7 +315,7 @@ li.box.is-next {
 
 .countdown {
     flex-basis: 100%;
-    color: #D9CCF5;
+    color: #F1ECFF;
 }
 
 .countdown:empty {
@@ -356,7 +356,7 @@ li.box.is-next {
 
 .excused-button small {
     font-size: 0.8rem;
-    color: #D9CCF5;
+    color: #F1ECFF;
 }
 
 .excused-button:disabled,
@@ -514,490 +514,103 @@ li.box.is-next {
     text-decoration: underline;
 }
 
-/* The background: one sky per prayer. sky.js sets data-prayer on .sky, and everything slides or fades to it.
-   Without it (prayer times not loaded), the purple background of the page shows */
+/* The background, painted by sky.js, which also gives its data-prayer to the body.
+   Each prayer has the colors of its sky, for the first seconds and for devices that can't paint it,
+   and the color of its boxes: they are dark glass, to see the sky through them */
+body[data-prayer="fajr"] {
+    --sky: #574583 0%, #A58AA9 60%, #E3A25C 78%, #A885A0 100%;
+    --glass: 24, 12, 48;
+    --glass-opacity: 0.5;
+    background: #574583;
+}
+
+body[data-prayer="dhuhr"] {
+    --sky: #3F6FB0 0%, #6FA0CF 70%, #3E77B0 100%;
+    --glass: 4, 22, 52;
+    background: #3F6FB0;
+}
+
+body[data-prayer="asr"] {
+    --sky: #4A6187 0%, #A09A95 60%, #D9B06A 78%, #A58F70 100%;
+    --glass: 22, 16, 24;
+    --glass-opacity: 0.5;
+    background: #4A6187;
+}
+
+body[data-prayer="maghrib"] {
+    --sky: #54405F 0%, #A8644F 55%, #E58A35 78%, #8A4A3F 100%;
+    --glass: 28, 8, 16;
+    background: #54405F;
+}
+
+body[data-prayer="isha"] {
+    --sky: #02030A 0%, #070915 78%, #03040A 100%;
+    --glass: 4, 5, 14;
+    --glass-opacity: 0.25;
+    background: #02030A;
+}
+
 .sky {
-    --sun-x: 24vw;
-    --sun-y: 100vh; /* Under the horizon until the first prayer is known */
-    --sun-color: #FFE3A3;
-    --sun-glow: rgba(255, 190, 110, 0.55);
-    --cloud-color: rgba(255, 255, 255, 0.5);
     position: fixed;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.sky-color,
-.sky-night,
-.shooting-star,
-.birds,
-.stars,
-.moon,
-.sun,
-.cloud,
-.land {
-    overflow: visible; /* Wide and short windows would cut the top of the mosque */
-    position: absolute;
-    opacity: 0;
-    transition: opacity 3s ease;
-}
-
-.sky-color {
-    inset: 0;
-}
-
-.sky-color.is-fajr {
-    background: linear-gradient(#1E2A63 0%, #5B4A92 32%, #C46A8E 58%, #F29A6B 76%, #FFD08A 100%);
-}
-
-.sky-color.is-dhuhr {
-    background: linear-gradient(#0F5291 0%, #2C7DBE 50%, #7DB9DE 100%);
-}
-
-.sky-color.is-asr {
-    background: linear-gradient(#2A5C8F 0%, #6C87A0 40%, #D9A566 75%, #F0C27A 100%);
-}
-
-.sky-color.is-maghrib {
-    background: linear-gradient(#2A1650 0%, #6E2766 32%, #C73E5C 56%, #F0703F 74%, #FFB057 100%);
-}
-
-.sky-color.is-isha {
-    background: linear-gradient(#070A24 0%, #141440 50%, #33256B 100%);
-}
-
-[data-prayer="fajr"] .is-fajr,
-[data-prayer="dhuhr"] .is-dhuhr,
-[data-prayer="asr"] .is-asr,
-[data-prayer="maghrib"] .is-maghrib,
-[data-prayer="isha"] .is-isha,
-.sky[data-prayer] :is(.sun, .land) {
-    opacity: 1;
-}
-
-/* Where the sun goes, and the colors of what it lights */
-.sky[data-prayer="fajr"] {
-    --sun-y: 62vh;
-    --land-back: #6B4A80;
-    --land-front: #33264F;
-    --cloud-color: rgba(255, 200, 190, 0.45);
-}
-
-.sky[data-prayer="dhuhr"] {
-    --sun-x: 50vw;
-    --sun-y: 9vh;
-    --sun-color: #FFF6D2;
-    --sun-glow: rgba(255, 246, 210, 0.5);
-    --land-back: #3F7F86;
-    --land-front: #1F5560;
-}
-
-.sky[data-prayer="asr"] {
-    --sun-x: 70vw;
-    --sun-y: 34vh;
-    --sun-color: #FFE9AE;
-    --land-back: #8A6F55;
-    --land-front: #4F4038;
-    --cloud-color: rgba(255, 236, 205, 0.5);
-}
-
-.sky[data-prayer="maghrib"] {
-    --sun-x: 80vw;
-    --sun-y: 70vh;
-    --sun-color: #FFC46B;
-    --sun-glow: rgba(255, 120, 60, 0.6);
-    --land-back: #6A2350;
-    --land-front: #2B1138;
-    --cloud-color: rgba(255, 150, 130, 0.4);
-}
-
-.sky[data-prayer="isha"] {
-    --sun-x: 80vw;
-    --sun-y: 110vh;
-    --land-back: #1D1A4A;
-    --land-front: #0B0A24;
-}
-
-.sun {
     top: 0;
     left: 0;
-    width: 150px;
-    height: 150px;
-    margin: -75px 0 0 -75px;
-    border-radius: 50%;
-    background-color: var(--sun-color);
-    transform: translate(var(--sun-x), var(--sun-y));
-    transition: transform 4s cubic-bezier(0.2, 0.6, 0.3, 1), background-color 3s ease, opacity 3s ease;
-}
-
-/* The light around the sun, it slowly breathes */
-.sun::before {
-    content: "";
-    position: absolute;
-    inset: -260px;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, var(--sun-glow) 20%, transparent);
-    animation: sun-glow 4s ease-in-out infinite alternate;
-}
-
-/* Drawn once, then only moved, so the animation stays light */
-.sun,
-.sun::before,
-.sun::after,
-.cloud,
-.birds {
-    will-change: transform;
-}
-
-/* Rays that turn around the sun */
-.sun::after {
-    content: "";
-    position: absolute;
-    inset: -240px;
-    border-radius: 50%;
-    background: repeating-conic-gradient(var(--sun-glow) 0deg 7deg, transparent 13deg 24deg, var(--sun-glow) 30deg);
-    mask-image: radial-gradient(closest-side, transparent 27%, black 29%, transparent 95%);
-    animation: sun-rays 50s linear infinite;
-}
-
-@keyframes sun-rays {
-    to {
-        transform: rotate(1turn);
-    }
-}
-
-/* Fajr: the sun rises and the night leaves, then it starts again */
-.sky[data-prayer="fajr"] .sun {
-    animation: sunrise 26s ease-out infinite;
-}
-
-.sky[data-prayer="fajr"] .sky-night {
-    animation: night-leaves 26s ease-out infinite;
-}
-
-@keyframes sunrise {
-    0% {
-        translate: 0 42vh;
-        opacity: 1;
-    }
-    60%,
-    88% {
-        translate: 0 0;
-        opacity: 1;
-    }
-    97%,
-    100% {
-        translate: 0 0;
-        opacity: 0;
-    }
-}
-
-@keyframes night-leaves {
-    0%,
-    100% {
-        opacity: 0.75;
-    }
-    50%,
-    86% {
-        opacity: 0;
-    }
-}
-
-/* Asr: the sun slowly goes down and comes back */
-.sky[data-prayer="asr"] .sun {
-    animation: sun-lowers 16s ease-in-out infinite alternate;
-}
-
-@keyframes sun-lowers {
-    from {
-        translate: -5vw -10vh;
-    }
-    to {
-        translate: 4vw 12vh;
-    }
-}
-
-/* Maghrib: the sun sets and the night comes, then it starts again */
-.sky[data-prayer="maghrib"] .sun {
-    animation: sunset 26s ease-in infinite;
-}
-
-.sky[data-prayer="maghrib"] .sky-night {
-    animation: night-comes 26s ease-in infinite;
-}
-
-@keyframes sunset {
-    0% {
-        translate: 0 -32vh;
-        opacity: 0;
-        animation-timing-function: linear;
-    }
-    8% {
-        translate: 0 -30vh;
-        opacity: 1;
-        animation-timing-function: ease-in-out;
-    }
-    75%,
-    100% {
-        translate: 0 42vh;
-        opacity: 1;
-    }
-}
-
-@keyframes night-comes {
-    0%,
-    45% {
-        opacity: 0;
-    }
-    80%,
-    90% {
-        opacity: 0.7;
-    }
-    100% {
-        opacity: 0;
-    }
-}
-
-.sky-night {
-    inset: 0;
-    background: linear-gradient(#070A24, #2B1D5C);
-}
-
-/* Birds that cross the sky during the day, each one flaps its wings */
-.birds {
-    top: 32vh;
-    left: -200px;
-    width: 170px;
-    fill: none;
-    stroke: var(--land-front);
-    stroke-width: 3;
-    stroke-linecap: round;
-    animation: birds-fly 24s linear -6s infinite;
-}
-
-.birds path {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: flap 0.7s ease-in-out infinite alternate;
-}
-
-.birds path:nth-child(2n) {
-    animation-duration: 0.55s;
-}
-
-@keyframes birds-fly {
-    50% {
-        transform: translate(calc(50vw + 100px), -9vh);
-    }
-    100% {
-        transform: translate(calc(100vw + 220px), 2vh);
-    }
-}
-
-@keyframes flap {
-    to {
-        transform: scaleY(-0.4);
-    }
-}
-
-/* Isha: shooting stars, hidden most of the time */
-.shooting-star {
-    top: 8vh;
-    left: 45vw;
-    width: 170px;
-    height: 3px;
-    border-radius: 3px;
-    background: linear-gradient(to right, white, transparent);
-}
-
-.shooting-star.is-second {
-    top: 30vh;
-    left: 95vw;
-}
-
-.sky[data-prayer="isha"] .shooting-star {
-    animation: shooting-star 7s ease-in 2s infinite;
-}
-
-.sky[data-prayer="isha"] .shooting-star.is-second {
-    animation-duration: 11s;
-    animation-delay: 5s;
-}
-
-@keyframes shooting-star {
-    0% {
-        transform: rotate(-28deg) translateX(0);
-        opacity: 0;
-    }
-    3% {
-        opacity: 1;
-    }
-    16%,
-    100% {
-        transform: rotate(-28deg) translateX(-60vw);
-        opacity: 0;
-    }
-}
-
-@keyframes sun-glow {
-    from {
-        transform: scale(0.9);
-    }
-    to {
-        transform: scale(1.12);
-    }
-}
-
-.moon {
-    top: 5vh;
-    left: 70vw;
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    box-shadow: inset -22px 10px 0 0 #FFF3C8;
-    filter: drop-shadow(0 0 18px rgba(255, 243, 200, 0.5));
-    animation: moon-floats 6s ease-in-out infinite alternate;
-}
-
-@keyframes moon-floats {
-    to {
-        translate: 0 14px;
-        rotate: -8deg;
-    }
-}
-
-/* Two groups of stars that twinkle in turn */
-.stars {
-    inset: 0 0 25%;
-    background-image:
-        radial-gradient(circle at 12% 18%, white 1.5px, transparent 2px),
-        radial-gradient(circle at 38% 62%, white 1px, transparent 1.5px),
-        radial-gradient(circle at 64% 28%, #FFF3C8 2px, transparent 2.5px),
-        radial-gradient(circle at 86% 74%, white 1px, transparent 1.5px),
-        radial-gradient(circle at 48% 8%, white 1px, transparent 1.5px);
-    background-size: 290px 230px;
-}
-
-.stars.is-second {
-    background-position: 130px 90px;
-    background-size: 370px 310px;
-}
-
-.sky[data-prayer="isha"] :is(.stars, .moon) {
-    opacity: 1;
-}
-
-.sky[data-prayer="isha"] .sun {
-    opacity: 0;
-}
-
-.sky[data-prayer="isha"] .stars {
-    animation: twinkle 2.4s ease-in-out 3s infinite alternate;
-}
-
-.sky[data-prayer="isha"] .stars.is-second {
-    animation-duration: 1.7s;
-}
-
-.sky:is([data-prayer="fajr"], [data-prayer="maghrib"]) .stars {
-    opacity: 0.35;
-    mask-image: linear-gradient(black, transparent 55%);
-}
-
-@keyframes twinkle {
-    to {
-        opacity: 0.35;
-    }
-}
-
-/* Clouds that cross the sky */
-.cloud {
-    top: 14vh;
-    left: -340px;
-    width: 300px;
-    height: 56px;
-    border-radius: 28px;
-    background-color: var(--cloud-color);
-    transition: opacity 3s ease, background-color 3s ease;
-    animation: cloud-drift 45s linear -12s infinite;
-}
-
-.cloud::before {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 60px;
-    width: 130px;
-    height: 100px;
-    border-radius: 65px 65px 0 0;
-    background-color: inherit;
-    clip-path: inset(0 0 56px); /* Only above the base, or the overlap would be brighter */
-}
-
-.cloud.is-second {
-    top: 42vh;
-    scale: 0.7;
-    animation-duration: 60s;
-    animation-delay: -38s;
-}
-
-.cloud.is-third {
-    top: 27vh;
-    scale: 0.5;
-    animation-duration: 75s;
-    animation-delay: -50s;
-}
-
-.sky:not([data-prayer="isha"])[data-prayer] :is(.cloud, .birds) {
-    opacity: 1;
-}
-
-@keyframes cloud-drift {
-    to {
-        transform: translateX(calc(100vw + 400px));
-    }
-}
-
-.land {
-    bottom: 0;
+    z-index: -1;
     width: 100%;
-    height: 32vh;
+    height: 100vh;
+    height: 100lvh; /* Doesn't change when the bars of the phone hide */
+    pointer-events: none;
+    background: linear-gradient(var(--sky));
 }
 
-.land path {
-    transition: fill 3s ease;
+.sky canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.5s ease;
 }
 
-.land-back {
-    fill: var(--land-back);
+.sky.is-painted canvas {
+    opacity: 1;
 }
 
-.land-front path {
-    fill: var(--land-front);
+body[data-prayer] :is(.box, .account-button) {
+    background-color: rgba(var(--glass), var(--glass-opacity, 0.46));
 }
 
-/* Darker boxes, to read the text over any sky */
-.sky[data-prayer] ~ main .box {
-    background-color: rgba(14, 6, 34, 0.62);
+/* These have small letters, in front of the shining water */
+body[data-prayer] :is(.qada-button, .excused-button) {
+    background-color: rgba(var(--glass), 0.6);
 }
 
-.sky[data-prayer] ~ main :is(.qada-button, .excused-button, .account-button) {
-    background-color: rgba(14, 6, 34, 0.7);
+body[data-prayer] main input[type="checkbox"]:not(:checked) {
+    background-color: rgba(var(--glass), 0.3);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .sky *,
-    .sky *::before {
-        animation-play-state: paused !important;
-        transition: none !important;
-    }
+/* A soft shadow around the letters keeps them readable in front of bright clouds */
+body[data-prayer] main {
+    text-shadow: 0 0 10px rgba(var(--glass), 0.8), 0 0 3px rgba(var(--glass), 0.8);
+}
 
-    /* These would stop halfway, with the sun hidden */
-    .sky[data-prayer] :is(.sun, .sky-night) {
-        animation: none;
-    }
+main button {
+    text-shadow: inherit;
+}
+
+main :is(.day, .figure-button, .just-updated) {
+    text-shadow: none;
+}
+
+/* The empty days let some of the sky through, and don't shine at night */
+body[data-prayer] {
+    --day-empty: rgba(205, 198, 220, 0.82);
+}
+
+body[data-prayer="isha"] {
+    --day-empty: rgba(205, 198, 220, 0.3);
+}
+
+body[data-prayer="isha"] .day:not(.is-partial, .is-complete, .is-future) {
+    color: white;
 }
 
 /* The person praying, click to pause. Each part is only shown in its stages */
@@ -1094,7 +707,7 @@ li.box.is-next {
 .reminder figcaption {
     margin-top: 10px;
     font-size: 0.875rem;
-    color: #C4B0FF;
+    color: #F1ECFF;
 }
 
 /* Log in button, or name and log out button, next to the logo */
@@ -1421,51 +1034,6 @@ a.main-button:hover {
 
     .streak-box #streak-text {
         font-size: 1.1rem !important;
-    }
-
-    /* Sky: smaller sun, moon and clouds, that stay away from the logo */
-    .sun {
-        width: 90px;
-        height: 90px;
-        margin: -45px 0 0 -45px;
-    }
-
-    .sun::before {
-        inset: -150px;
-    }
-
-    .sun::after {
-        inset: -145px;
-    }
-
-    .birds {
-        width: 110px;
-    }
-
-    .sky[data-prayer="dhuhr"] {
-        --sun-y: max(23vh, 170px);
-    }
-
-    .moon {
-        top: max(12vh, 90px);
-        width: 60px;
-        height: 60px;
-        box-shadow: inset -15px 7px 0 0 #FFF3C8;
-    }
-
-    .cloud {
-        top: max(22vh, 150px);
-        scale: 0.6;
-    }
-
-    .cloud.is-second {
-        top: 50vh;
-        scale: 0.45;
-    }
-
-    .cloud.is-third {
-        top: 36vh;
-        scale: 0.35;
     }
 
     .login-page {

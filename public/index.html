@@ -30,43 +30,19 @@
     <script src="js/figure.js" defer></script>
     <script src="js/calendar.js" defer></script>
     <script src="js/qada.js" defer></script>
+    <script src="js/sky-stars.js" defer></script>
+    <script src="js/sky-city.js" defer></script>
+    <script src="js/sky-shaders.js" defer></script>
+    <script src="js/sky-moods.js" defer></script>
     <script src="js/sky.js" defer></script>
     <script src="js/script.js" defer></script>
     <script src="js/recovery.js" defer></script>
     <script src="js/account.js" defer></script>
 </head>
 <body>
-    <!-- The background, it follows the current prayer -->
+    <!-- The background, it follows the current prayer. sky.js paints it -->
     <div class="sky" id="sky" aria-hidden="true">
-        <div class="sky-color is-fajr"></div>
-        <div class="sky-color is-dhuhr"></div>
-        <div class="sky-color is-asr"></div>
-        <div class="sky-color is-maghrib"></div>
-        <div class="sky-color is-isha"></div>
-        <div class="sky-night"></div>
-        <div class="stars"></div>
-        <div class="stars is-second"></div>
-        <div class="shooting-star"></div>
-        <div class="shooting-star is-second"></div>
-        <div class="moon"></div>
-        <div class="sun"></div>
-        <div class="cloud"></div>
-        <div class="cloud is-second"></div>
-        <div class="cloud is-third"></div>
-        <svg class="birds" viewBox="0 0 160 80">
-            <path d="M10 44 q8 -11 15 0 q7 -11 15 0"/>
-            <path d="M58 22 q8 -11 15 0 q7 -11 15 0"/>
-            <path d="M66 62 q7 -9 13 0 q6 -9 13 0"/>
-            <path d="M112 40 q7 -9 13 0 q6 -9 13 0"/>
-        </svg>
-        <svg class="land" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice">
-            <path class="land-back" d="M0 170 C180 90 330 120 520 160 C720 200 860 100 1060 110 C1230 118 1340 170 1440 140 V300 H0Z"/>
-            <g class="land-front">
-                <!-- Mosque -->
-                <path transform="translate(690 -6)" d="M252 240 V122 H348 V240Z M256 124 C240 84 278 72 300 42 C322 72 360 84 344 124Z M297 44 V24 H303 V44Z M218 240 V72 H236 V240Z M214 72 H240 V79 H214Z M219 73 C219 54 227 50 227 40 C227 50 235 54 235 73Z M364 240 V72 H382 V240Z M360 72 H386 V79 H360Z M365 73 C365 54 373 50 373 40 C373 50 381 54 381 73Z"/>
-                <path d="M0 235 C200 185 420 250 640 235 C860 220 1000 195 1180 215 C1300 228 1380 215 1440 205 V300 H0Z"/>
-            </g>
-        </svg>
+        <canvas id="sky-canvas"></canvas>
     </div>
     <main class="columns">
         <div class="column p-0">

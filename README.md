@@ -15,7 +15,7 @@ And it led me to this! It's not the learning project I had planned, but it's one
 ## What it does
 
 - Shows the prayer times for your city, with a countdown to the next prayer
-- Changes the background with the current prayer, from sunrise at Fajr to a starry night at Isha
+- Paints a living sky that follows the prayers: the sun rises at Fajr and sets at Maghrib, then comes a dark night with the real stars above your city and the moon as it looks tonight
 - Lets you check off each prayer, and correct past days if you forgot
 - Keeps count of the prayers you have to make up (qada)
 - Fills a calendar as you go, with complete days in gold
@@ -25,6 +25,8 @@ And it led me to this! It's not the learning project I had planned, but it's one
 - Works without an account, or with one to find your prayers on all your devices
 - Works offline, and saves your changes when the internet is back
 - Can be added to your phone's home screen like an app
+
+To see the other skies, add one to the address, like [?sky=maghrib](https://5track-puce.vercel.app/?sky=maghrib). With [?sky=day](https://5track-puce.vercel.app/?sky=day), a whole day passes in two minutes.
 
 ## How accounts are protected
 
@@ -38,6 +40,7 @@ The details are in [encryption.js](encryption.js) and [accounts.js](accounts.js)
 ## Built with
 
 - HTML, CSS, JavaScript and [Bulma](https://bulma.io)
+- WebGL for the sky, with the colors of the air from [a paper by Sébastien Hillaire](https://sebh.github.io/publications/egsr2020.pdf) and the stars of the [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html)
 - [Node.js](https://nodejs.org) and [Express](https://expressjs.com) for the accounts
 - SQLite for the database, hosted on [Turso](https://turso.tech)
 - [Vercel](https://vercel.com) to put it online
