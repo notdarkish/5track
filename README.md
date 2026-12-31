@@ -27,7 +27,7 @@ And it led me to this! It's not the learning project I had planned, but it's one
 - Works offline, and saves your changes when the internet is back
 - Can be added to your phone's home screen like an app
 
-To see the other skies, add one to the address, like [?sky=maghrib](https://5track-puce.vercel.app/?sky=maghrib). With [?sky=day](https://5track-puce.vercel.app/?sky=day), a whole day passes in two minutes.
+To see the other skies, add one to the address, like [?sky=maghrib](https://5track-puce.vercel.app/?sky=maghrib). With [?sky=day](https://5track-puce.vercel.app/?sky=day), a whole day passes in two minutes, like behind the login page.
 
 ## How accounts are protected
 

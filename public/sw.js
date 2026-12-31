@@ -5,7 +5,7 @@ const SLOW_CONNECTION = 4000; // After this time, the saved copy is shown
 
 const FILES = [
     "/", "/login", "/manifest.json", "/css/style.css",
-    "/js/account.js", "/js/ambient.js", "/js/calendar.js", "/js/city.js", "/js/figure.js", "/js/login.js",
+    "/js/account.js", "/js/ambient.js", "/js/calendar.js", "/js/city.js", "/js/figure.js", "/js/login.js", "/js/login-sky.js",
     "/js/qada.js", "/js/recovery.js", "/js/reminders.js", "/js/script.js",
     "/js/sky.js", "/js/sky-city.js", "/js/sky-moods.js", "/js/sky-shaders.js", "/js/sky-stars.js",
     "/images/check.svg", "/images/favicon.svg", "/images/gold-wave.svg",

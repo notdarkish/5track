@@ -614,7 +614,7 @@ body[data-prayer] :is(.box, .account-button) {
 }
 
 /* These are darker: they have small letters or a long text, in front of the city and the shining water */
-body[data-prayer] :is(.qada-button, .excused-button, .reminder-box) {
+body[data-prayer] :is(.qada-button, .excused-button, .reminder-box, .login-form) {
     background-color: rgba(var(--glass), 0.6);
 }
 
@@ -631,7 +631,7 @@ main button {
     text-shadow: inherit;
 }
 
-main :is(.day.is-complete, .figure-button, .just-updated) {
+main :is(.day.is-complete, .figure-button, .just-updated, .main-button) {
     text-shadow: none;
 }
 
@@ -895,6 +895,12 @@ body[data-prayer="isha"] .ambient {
     flex-direction: column;
     gap: 16px;
     color: white;
+    transition: background-color 2s ease; /* The prayers change quickly here */
+}
+
+.login-form ::placeholder {
+    color: rgba(255, 255, 255, 0.65);
+    opacity: 1;
 }
 
 .login-form .title {

@@ -15,8 +15,18 @@
     <title>Log in - 5Track</title>
     <script src="js/recovery.js" defer></script>
     <script src="js/login.js" defer></script>
+    <script src="js/login-sky.js" defer></script>
+    <script src="js/sky-stars.js" defer></script>
+    <script src="js/sky-city.js" defer></script>
+    <script src="js/sky-shaders.js" defer></script>
+    <script src="js/sky-moods.js" defer></script>
+    <script src="js/sky.js" defer></script>
 </head>
 <body>
+    <!-- The background, a whole day in two minutes. sky.js paints it -->
+    <div class="sky" id="sky" data-sky="day" aria-hidden="true">
+        <canvas id="sky-canvas"></canvas>
+    </div>
     <main class="login-page">
         <a class="title is-2 mb-0" href="/" aria-label="5Track, back to the homepage">5Track</a>
         <div class="framed">

@@ -1,11 +1,11 @@
 // Paints a living sky behind the page: the sun, the clouds, the water and the real stars follow the current prayer.
 // sky-moods.js has the sky of each prayer, sky-city.js draws the city, and sky-shaders.js has the programs that paint.
 // To preview a sky, add it to the address: /?sky=maghrib, /?sky=maghrib:0.9 for the end of its time,
-// or /?sky=day for a whole day in two minutes.
+// or /?sky=day for a whole day in two minutes. The login page always shows that day, with data-sky in login.html.
 const sky = document.querySelector("#sky");
 const skyCanvas = document.querySelector("#sky-canvas");
 const isStill = window.matchMedia("(prefers-reduced-motion: reduce)");
-const [previewedSky, previewedProgress = 0.4] = (new URLSearchParams(window.location.search).get("sky") ?? "").split(":");
+const [previewedSky, previewedProgress = 0.4] = (new URLSearchParams(window.location.search).get("sky") ?? sky.dataset.sky ?? "").split(":");
 const PREVIEWED_DAY = { fajr: 35, dhuhr: 10, asr: 20, maghrib: 40, isha: 15 }; // In seconds
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -19,6 +19,9 @@ const WIND = 0.045; // In km per second. Much faster than a real wind, to see th
 let skyTime = null;
 
 function getPreviewedDay() {
+    if (isStill.matches) {
+        return ["maghrib", 0.3]; // One beautiful moment, for people who don't want animations
+    }
     let seconds = performance.now() / 1000 % 120;
     for (const [prayer, duration] of Object.entries(PREVIEWED_DAY)) {
         if (seconds < duration) {
@@ -374,7 +377,7 @@ async function startSky() {
 
         // The night. Lamps and stars look the same whatever the settings of the camera
         const turn = getStarTurn(Date.now(), city.latitude, city.longitude), camera = 26 / mood.exposure, { pan } = mood;
-        const night = Math.min(Math.max(skyTime - 4, 0), 1);
+        const night = skyTime < 1 ? 1 : Math.max(skyTime - 4, 0); // At Fajr, the moon fades where the night left it
         const moon = [pan + mix(-0.42, 0.42, night) * Math.min(1, aspect / 1.6), horizon + 0.25 + 0.1 * Math.sin(Math.PI * night), 0.034, mood.moon * 0.22];
         if (!meteor && mood.stars > 0.9 && Math.random() < seconds / 25) {
             meteor = { x: pan + (Math.random() - 0.5) * aspect * 0.8, y: 0.65 + Math.random() * 0.3, progress: 0, way: Math.PI * (Math.random() < 0.5 ? 1.12 : 1.88) };
