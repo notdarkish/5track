@@ -19,6 +19,9 @@
     "url": "https://github.com/notdarkish/autonomous-website/issues"
   },
   "homepage": "https://github.com/notdarkish/autonomous-website#readme",
+  "engines": {
+    "node": ">=24"
+  },
   "dependencies": {
     "express": "^5.3.0"
   }

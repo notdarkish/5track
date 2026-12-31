@@ -7,7 +7,10 @@ const { promisify } = require("node:util");
 const { DatabaseSync } = require("node:sqlite");
 const express = require("express");
 
-const scrypt = promisify(crypto.scrypt);
+// Railway is the host, it sets its own environment variables
+const IS_ON_RAILWAY = Boolean(process.env.RAILWAY_ENVIRONMENT_ID);
+const IS_ONLINE = IS_ON_RAILWAY || process.env.NODE_ENV === "production";
+
 const SCRYPT_OPTIONS = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
 
 const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
@@ -45,16 +48,24 @@ function openDatabase(file) {
     return db;
 }
 
+// Each hash needs 128 MB of memory, so they run one at a time to not fill the server
+let lastHash = Promise.resolve();
+function scrypt(password, salt) {
+    const hash = lastHash.then(() => promisify(crypto.scrypt)(password, salt, 32, SCRYPT_OPTIONS));
+    lastHash = hash.catch(() => {});
+    return hash;
+}
+
 // Passwords are never stored, only a salted hash that can't be reversed
 async function hashPassword(password) {
     const salt = crypto.randomBytes(16);
-    const hash = await scrypt(password, salt, 32, SCRYPT_OPTIONS);
+    const hash = await scrypt(password, salt);
     return `${salt.toString("hex")}:${hash.toString("hex")}`;
 }
 
 async function checkPassword(password, stored) {
     const [salt, hash] = stored.split(":").map(part => Buffer.from(part, "hex"));
-    return crypto.timingSafeEqual(hash, await scrypt(password, salt, 32, SCRYPT_OPTIONS));
+    return crypto.timingSafeEqual(hash, await scrypt(password, salt));
 }
 
 function hashToken(token) {
@@ -124,12 +135,17 @@ function createApp(db) {
     const cookieOptions = {
         httpOnly: true, // JavaScript on the page can't read it
         sameSite: "lax", // Other websites can't use it to send changes
-        secure: process.env.NODE_ENV === "production", // HTTPS only, once online
+        secure: IS_ONLINE, // HTTPS only, once online
         path: "/"
     };
 
     const addPrayer = db.prepare("INSERT OR IGNORE INTO completed_prayers (user_id, day, prayer) VALUES (?, ?, ?)");
     const removePrayer = db.prepare("DELETE FROM completed_prayers WHERE user_id = ? AND day = ? AND prayer = ?");
+
+    // On Railway every request comes from its proxy, which gives the visitor's address in a header
+    function getAddress(req) {
+        return (IS_ON_RAILWAY && req.get("X-Real-IP")) || req.ip;
+    }
 
     function getToken(req) {
         const cookies = (req.headers.cookie ?? "").split(";").map(cookie => cookie.trim());
@@ -207,10 +223,10 @@ function createApp(db) {
         if (typeof password !== "string" || password.length < 8 || password.length > 128) {
             return res.status(400).json({ error: "Passwords need 8 to 128 characters." });
         }
-        if (signupLimiter.isBlocked(req.ip)) {
+        if (signupLimiter.isBlocked(getAddress(req))) {
             return res.status(429).json({ error: "Too many new accounts. Try again in 15 minutes." });
         }
-        signupLimiter.add(req.ip);
+        signupLimiter.add(getAddress(req));
 
         const passwordHash = await hashPassword(password);
         db.exec("BEGIN");
@@ -237,10 +253,10 @@ function createApp(db) {
         if (typeof username !== "string" || typeof password !== "string" || password.length > 128) {
             return res.status(400).json({ error: "Enter your username and password." });
         }
-        if (loginLimiter.isBlocked(req.ip)) {
+        if (loginLimiter.isBlocked(getAddress(req))) {
             return res.status(429).json({ error: "Too many attempts. Try again in 15 minutes." });
         }
-        loginLimiter.add(req.ip); // Counted before the slow check, so parallel guesses count too
+        loginLimiter.add(getAddress(req)); // Counted before the slow check, so parallel guesses count too
 
         const user = db.prepare("SELECT * FROM users WHERE username = ?").get(username);
         // Also checks a password when the user doesn't exist, so the timing doesn't reveal it
@@ -248,7 +264,7 @@ function createApp(db) {
         if (!user || !isCorrect) {
             return res.status(401).json({ error: "Wrong username or password." });
         }
-        loginLimiter.undo(req.ip);
+        loginLimiter.undo(getAddress(req));
         startSession(res, user.id);
         res.json({ username: user.username });
     });
@@ -304,9 +320,13 @@ function createApp(db) {
 }
 
 if (require.main === module) {
-    const dataFolder = process.env.DATA_DIR ?? path.join(__dirname, "data");
+    const savedFolder = process.env.DATA_DIR ?? process.env.RAILWAY_VOLUME_MOUNT_PATH;
+    if (IS_ON_RAILWAY && !savedFolder) {
+        throw new Error("Add a volume to this service, or every account would be lost at the next update.");
+    }
+    const dataFolder = savedFolder ?? path.join(__dirname, "data");
     const port = process.env.PORT ?? 3000;
-    const host = process.env.HOST ?? "127.0.0.1"; // Only this computer, unless changed
+    const host = process.env.HOST ?? (IS_ONLINE ? "0.0.0.0" : "127.0.0.1"); // Only this computer, unless online
 
     fs.mkdirSync(dataFolder, { recursive: true });
     createApp(openDatabase(path.join(dataFolder, "5track.db"))).listen(port, host, error => {
