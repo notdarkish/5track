@@ -1,20 +1,27 @@
-// The accounts API: sign up, log in, and the prayers and city saved in each account.
+// The accounts API: sign up, log in, reset a password, and what is saved in each account.
+// What an account saves is encrypted, encryption.js explains how.
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { promisify } = require("node:util");
 const express = require("express");
+const {
+    checkPassword, createDataKey, createRecoveryCode, decrypt, deriveKey, encrypt,
+    getRecordId, getRecoveryKey, hashPassword, lockDataKey, sha256, unlockDataKey
+} = require("./encryption.js");
 
 const IS_ON_VERCEL = Boolean(process.env.VERCEL);
-const SCRYPT_OPTIONS = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
 
 const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
 const MAX_QADA = 99999; // Prayers to make up, for each of the five
-const SESSION_COOKIE = "session";
+const SAVED_CHANGES = 10; // How many changes each counter remembers, to not count one twice
+const RECORD_LENGTH = 192; // Records are filled with spaces, so their size doesn't tell what is inside
+// Browsers only accept "__Host-" cookies from this exact website, over HTTPS
+const SESSION_COOKIE = IS_ON_VERCEL ? "__Host-session" : "session";
 const SESSION_LENGTH = 30 * 24 * 60 * 60 * 1000; // 30 days
 const ATTEMPTS_WINDOW = 15 * 60 * 1000;
-const MAX_ATTEMPTS = 10; // Failed logins, or new accounts, per window
+const MAX_ATTEMPTS = 10; // Failed logins, or new accounts, per visitor and window
+const MAX_ACCOUNT_ATTEMPTS = 50; // Failed logins per account, when they come from many places
 
 // Online the database is on Turso, on your computer it is the file data/5track.db
 function openDatabase() {
@@ -39,13 +46,24 @@ async function createTables(db) {
             id INTEGER PRIMARY KEY,
             username TEXT NOT NULL UNIQUE COLLATE NOCASE,
             password_hash TEXT NOT NULL,
-            city TEXT
+            city TEXT,
+            data_key TEXT,
+            recovery_key TEXT
         )`,
         `CREATE TABLE IF NOT EXISTS sessions (
             token_hash TEXT PRIMARY KEY,
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            expires_at INTEGER NOT NULL
+            expires_at INTEGER NOT NULL,
+            data_key TEXT
         )`,
+        // Everything an account saves, encrypted: one record per day, and one per counter
+        `CREATE TABLE IF NOT EXISTS records (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            id TEXT NOT NULL,
+            data TEXT NOT NULL,
+            PRIMARY KEY (user_id, id)
+        )`,
+        // Before the encryption, accounts were saved in these two. Emptied by encryptAccount()
         `CREATE TABLE IF NOT EXISTS completed_prayers (
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             day TEXT NOT NULL,
@@ -65,35 +83,44 @@ async function createTables(db) {
         )`
     ], "write");
 
-    // Databases created before cities existed don't have this column
-    const { rows } = await db.execute("SELECT name FROM pragma_table_info('users')");
-    if (!rows.some(column => column.name === "city")) {
-        await db.execute("ALTER TABLE users ADD COLUMN city TEXT");
+    // Older databases don't have these columns
+    const { rows } = await db.execute(`SELECT 'users ' || name AS name FROM pragma_table_info('users')
+        UNION ALL SELECT 'sessions ' || name FROM pragma_table_info('sessions')`);
+    for (const column of ["users city", "users data_key", "users recovery_key", "sessions data_key"]) {
+        if (!rows.some(({ name }) => name === column)) {
+            const [table, name] = column.split(" ");
+            await db.execute(`ALTER TABLE ${table} ADD COLUMN ${name} TEXT`).catch(error => {
+                if (!String(error.message).includes("duplicate column")) { // Another copy of the server just added it
+                    throw error;
+                }
+            });
+        }
     }
 }
 
-// Each hash needs 128 MB of memory, so they run one at a time to not fill the server
-let lastHash = Promise.resolve();
-function scrypt(password, salt) {
-    const hash = lastHash.then(() => promisify(crypto.scrypt)(password, salt, 32, SCRYPT_OPTIONS));
-    lastHash = hash.catch(() => {});
-    return hash;
+// Asks Have I Been Pwned if a password is in a known data leak, those are the first ones attackers try.
+// Only the first 5 letters of its hash are sent, never the password, and it is allowed if there is no answer.
+async function isLeaked(password) {
+    const hash = crypto.createHash("sha1").update(password).digest("hex").toUpperCase();
+    try {
+        const response = await fetch(`https://api.pwnedpasswords.com/range/${hash.slice(0, 5)}`, {
+            headers: { "Add-Padding": "true" }, // Adds fake results with a count of 0
+            signal: AbortSignal.timeout(3000)
+        });
+        const line = (await response.text()).split("\r\n").find(text => text.startsWith(`${hash.slice(5)}:`));
+        return Number(line?.split(":")[1] ?? 0) > 0;
+    } catch (error) {
+        console.error("Could not check if the password was leaked:", error.message);
+        return false;
+    }
 }
 
-// Passwords are never stored, only a salted hash that can't be reversed
-async function hashPassword(password) {
-    const salt = crypto.randomBytes(16);
-    const hash = await scrypt(password, salt);
-    return `${salt.toString("hex")}:${hash.toString("hex")}`;
-}
-
-async function checkPassword(password, stored) {
-    const [salt, hash] = stored.split(":").map(part => Buffer.from(part, "hex"));
-    return crypto.timingSafeEqual(hash, await scrypt(password, salt));
-}
-
-function sha256(text) {
-    return crypto.createHash("sha256").update(text).digest("hex");
+// Returns what is wrong with a new password, or null
+async function getPasswordError(password) {
+    if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+        return "Passwords need 8 to 128 characters.";
+    }
+    return await isLeaked(password) ? "This password was found in a data leak. Please choose another one." : null;
 }
 
 function isValidDay(day) {
@@ -122,14 +149,44 @@ function serializeCity(city) {
     return JSON.stringify({ name, latitude, longitude, timeZone });
 }
 
-// Turns { "2026-12-30": ["fajr", "asr"] } into [["2026-12-30", "fajr"], ["2026-12-30", "asr"]]
-function listPrayers(history) {
-    if (!history || typeof history !== "object") {
-        return [];
+// Turns { "2026-12-30": ["fajr", "asr"] } and ["2026-12-31"] into one record per day
+function listDays(history, excused) {
+    const days = new Map();
+    for (const [day, saved] of Object.entries(history && typeof history === "object" ? history : {})) {
+        const prayers = Array.isArray(saved) ? PRAYERS.filter(prayer => saved.includes(prayer)) : [];
+        if (isValidDay(day) && prayers.length > 0) {
+            days.set(day, { day, prayers, excused: false });
+        }
     }
-    return Object.entries(history)
-        .filter(([day, prayers]) => isValidDay(day) && Array.isArray(prayers))
-        .flatMap(([day, prayers]) => PRAYERS.filter(prayer => prayers.includes(prayer)).map(prayer => [day, prayer]));
+    for (const day of Array.isArray(excused) ? excused.filter(isValidDay) : []) {
+        days.set(day, { day, prayers: days.get(day)?.prayers ?? [], excused: true });
+    }
+    return [...days.values()];
+}
+
+function listQada(qada) {
+    return PRAYERS.filter(prayer => isValidQada(qada?.[prayer]))
+        .map(prayer => ({ qada: prayer, count: qada[prayer], changes: [] }));
+}
+
+function encryptRecord(dataKey, record) {
+    const id = getRecordId(dataKey, record.day ?? record.qada);
+    return { id, data: encrypt(dataKey, JSON.stringify(record).padEnd(RECORD_LENGTH), id) };
+}
+
+function decryptRecord(dataKey, { id, data }) {
+    return JSON.parse(decrypt(dataKey, data, id));
+}
+
+// The query that adds many records at once to an account
+function insertRecords(username, dataKey, records) {
+    const encrypted = records.map(record => encryptRecord(dataKey, record));
+    return {
+        sql: `INSERT INTO records (user_id, id, data)
+            SELECT users.id, json_extract(value, '$.id'), json_extract(value, '$.data')
+            FROM users, json_each(?) WHERE username = ?`,
+        args: [JSON.stringify(encrypted), username]
+    };
 }
 
 function isValidQada(count) {
@@ -143,7 +200,7 @@ function getToken(req) {
 
 function createAccounts(db) {
     const router = express.Router();
-    const unusedHash = hashPassword(crypto.randomBytes(16).toString("hex"));
+    const unusedHash = hashPassword(crypto.randomBytes(16).toString("hex")).then(({ stored }) => stored);
     let tablesReady = null;
 
     const cookieOptions = {
@@ -161,7 +218,7 @@ function createAccounts(db) {
         return sha256(`${action} ${address}`);
     }
 
-    async function isBlocked(key) {
+    async function isBlocked(key, maximum = MAX_ATTEMPTS) {
         const now = Date.now();
         const { rows } = await db.execute({
             sql: `INSERT INTO attempts (key, count, reset_at) VALUES (:key, 1, :resetAt)
@@ -171,11 +228,22 @@ function createAccounts(db) {
                 RETURNING count`,
             args: { key, now, resetAt: now + ATTEMPTS_WINDOW }
         });
-        return rows[0].count > MAX_ATTEMPTS;
+        return rows[0].count > maximum;
+    }
+
+    // Before checking a password or a recovery code. Counted first, so parallel guesses count too
+    async function startGuess(req, username) {
+        const visitorKey = getAttemptsKey("login", req);
+        const accountKey = sha256(`account ${username.toLowerCase()}`);
+        return {
+            isBlocked: await isBlocked(visitorKey) || await isBlocked(accountKey, MAX_ACCOUNT_ATTEMPTS),
+            // Only failures count, so this query runs after a success
+            forget: { sql: "UPDATE attempts SET count = count - 1 WHERE key IN (?, ?)", args: [visitorKey, accountKey] }
+        };
     }
 
     // The queries that log a user in, to run together with others
-    function createSession(username) {
+    function createSession(username, dataKey) {
         const token = crypto.randomBytes(32).toString("hex");
         const now = Date.now();
         return {
@@ -184,8 +252,9 @@ function createAccounts(db) {
                 { sql: "DELETE FROM sessions WHERE expires_at <= ?", args: [now] },
                 { sql: "DELETE FROM attempts WHERE reset_at <= ?", args: [now] },
                 {
-                    sql: "INSERT INTO sessions (token_hash, user_id, expires_at) SELECT ?, id, ? FROM users WHERE username = ?",
-                    args: [sha256(token), now + SESSION_LENGTH, username]
+                    sql: `INSERT INTO sessions (token_hash, user_id, expires_at, data_key)
+                        SELECT ?, id, ?, ? FROM users WHERE username = ?`,
+                    args: [sha256(token), now + SESSION_LENGTH, lockDataKey(dataKey, deriveKey(token, "session")), username]
                 }
             ]
         };
@@ -195,16 +264,24 @@ function createAccounts(db) {
         res.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge: SESSION_LENGTH });
     }
 
+    async function findUser(username) {
+        const { rows } = await db.execute({ sql: "SELECT * FROM users WHERE username = ?", args: [username] });
+        return rows[0];
+    }
+
     async function requireUser(req, res, next) {
         const token = getToken(req);
         if (token) {
             const { rows } = await db.execute({
-                sql: `SELECT users.id, users.username, users.city FROM sessions
+                sql: `SELECT users.*, sessions.data_key AS session_key FROM sessions
                     JOIN users ON users.id = sessions.user_id
-                    WHERE token_hash = ? AND expires_at > ?`,
+                    WHERE token_hash = ? AND expires_at > ? AND sessions.data_key IS NOT NULL`,
                 args: [sha256(token), Date.now()]
             });
-            req.user = rows[0];
+            if (rows[0]) {
+                req.user = rows[0];
+                req.dataKey = unlockDataKey(rows[0].session_key, deriveKey(token, "session"));
+            }
         }
         if (!req.user) {
             return res.status(401).json({ error: "You are not logged in." });
@@ -212,8 +289,65 @@ function createAccounts(db) {
         next();
     }
 
+    // Reads a record, changes it, and saves it. If another device changed it in between, starts again,
+    // so two devices can't erase each other's changes
+    async function changeRecord(req, name, change) {
+        const id = getRecordId(req.dataKey, name);
+        for (let attempt = 0; attempt < 20; attempt++) {
+            const { rows: [row] } = await db.execute({
+                sql: "SELECT id, data FROM records WHERE user_id = ? AND id = ?",
+                args: [req.user.id, id]
+            });
+            const record = change(row && decryptRecord(req.dataKey, row));
+            const { data } = encryptRecord(req.dataKey, record);
+            const { rowsAffected } = await db.execute(row
+                ? { sql: "UPDATE records SET data = ? WHERE user_id = ? AND id = ? AND data = ?", args: [data, req.user.id, id, row.data] }
+                : { sql: "INSERT OR IGNORE INTO records (user_id, id, data) VALUES (?, ?, ?)", args: [req.user.id, id, data] });
+            if (rowsAffected === 1) {
+                return record;
+            }
+        }
+        throw new Error("This record is changing too often.");
+    }
+
+    // Accounts made before the encryption: their data is encrypted at the next login, when the password is known.
+    // Returns null if another device just did it
+    async function encryptAccount(user, passwordKey) {
+        const dataKey = createDataKey();
+        const recoveryCode = createRecoveryCode();
+        const [{ rows }, { rows: qadaRows }] = await db.batch([
+            { sql: "SELECT day, prayer FROM completed_prayers WHERE user_id = ?", args: [user.id] },
+            { sql: "SELECT prayer, count FROM qada WHERE user_id = ?", args: [user.id] }
+        ], "read");
+        const history = {};
+        for (const { day, prayer } of rows) {
+            (history[day] ??= []).push(prayer);
+        }
+        const qada = Object.fromEntries(qadaRows.map(({ prayer, count }) => [prayer, count]));
+
+        // If two devices log in at the same time, only the first one saves its data key. The other queries check it
+        const lockedKey = lockDataKey(dataKey, passwordKey);
+        const isMine = "EXISTS (SELECT 1 FROM users WHERE id = ? AND data_key = ?)";
+        const { sql, args } = insertRecords(user.username, dataKey, [...listDays(history), ...listQada(qada)]);
+        const [{ rowsAffected }] = await db.batch([
+            {
+                sql: "UPDATE users SET data_key = ?, recovery_key = ?, city = ? WHERE id = ? AND data_key IS NULL",
+                args: [lockedKey, lockDataKey(dataKey, getRecoveryKey(recoveryCode)), user.city && encrypt(dataKey, user.city, "city"), user.id]
+            },
+            { sql: `${sql} AND data_key = ?`, args: [...args, lockedKey] },
+            { sql: `DELETE FROM completed_prayers WHERE user_id = ? AND ${isMine}`, args: [user.id, user.id, lockedKey] },
+            { sql: `DELETE FROM qada WHERE user_id = ? AND ${isMine}`, args: [user.id, user.id, lockedKey] }
+        ], "write");
+        return rowsAffected === 1 ? { dataKey, recoveryCode } : null;
+    }
+
     router.use(express.json({ limit: "1mb" }), async (req, res, next) => {
         res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+        // Browsers say which website a request comes from, and only this one can make changes
+        const site = req.get("Sec-Fetch-Site");
+        if (req.method !== "GET" && site && site !== "same-origin") {
+            return res.status(403).json({ error: "This request comes from another website." });
+        }
         // Once per start, and again if it failed
         tablesReady ??= createTables(db).catch(error => {
             tablesReady = null;
@@ -224,37 +358,35 @@ function createAccounts(db) {
     });
 
     router.post("/signup", async (req, res) => {
-        const { username, password, history, city, qada } = req.body ?? {};
+        const { username, password, history, excused, city, qada } = req.body ?? {};
         if (typeof username !== "string" || !/^[A-Za-z0-9_-]{3,30}$/.test(username)) {
             return res.status(400).json({ error: "Usernames need 3 to 30 letters, numbers, - or _." });
-        }
-        if (typeof password !== "string" || password.length < 8 || password.length > 128) {
-            return res.status(400).json({ error: "Passwords need 8 to 128 characters." });
         }
         if (await isBlocked(getAttemptsKey("signup", req))) {
             return res.status(429).json({ error: "Too many new accounts. Try again in 15 minutes." });
         }
+        const passwordError = await getPasswordError(password);
+        if (passwordError) {
+            return res.status(400).json({ error: passwordError });
+        }
 
-        const passwordHash = await hashPassword(password);
-        const session = createSession(username);
+        const { stored, key } = await hashPassword(password);
+        const dataKey = createDataKey();
+        const recoveryCode = createRecoveryCode();
+        const savedCity = serializeCity(city);
+        const session = createSession(username, dataKey);
         try {
             // Everything is saved, or nothing if one of the queries fails
             await db.batch([
                 {
-                    sql: "INSERT INTO users (username, password_hash, city) VALUES (?, ?, ?)",
-                    args: [username, passwordHash, serializeCity(city)]
+                    sql: "INSERT INTO users (username, password_hash, city, data_key, recovery_key) VALUES (?, ?, ?, ?, ?)",
+                    args: [
+                        username, stored, savedCity && encrypt(dataKey, savedCity, "city"),
+                        lockDataKey(dataKey, key), lockDataKey(dataKey, getRecoveryKey(recoveryCode))
+                    ]
                 },
-                {
-                    // Adds the prayers that were saved in the browser before the account existed
-                    sql: `INSERT INTO completed_prayers (user_id, day, prayer)
-                        SELECT users.id, json_extract(value, '$[0]'), json_extract(value, '$[1]')
-                        FROM users, json_each(?) WHERE username = ?`,
-                    args: [JSON.stringify(listPrayers(history)), username]
-                },
-                ...PRAYERS.filter(prayer => isValidQada(qada?.[prayer])).map(prayer => ({
-                    sql: "INSERT INTO qada (user_id, prayer, count) SELECT id, ?, ? FROM users WHERE username = ?",
-                    args: [prayer, qada[prayer], username]
-                })),
+                // Adds what was saved in the browser before the account existed
+                insertRecords(username, dataKey, [...listDays(history, excused), ...listQada(qada)]),
                 ...session.queries
             ], "write");
         } catch (error) {
@@ -264,7 +396,7 @@ function createAccounts(db) {
             throw error;
         }
         setSessionCookie(res, session.token);
-        res.status(201).json({ username });
+        res.status(201).json({ username, recoveryCode }); // The only time the code is shown
     });
 
     router.post("/login", async (req, res) => {
@@ -272,26 +404,88 @@ function createAccounts(db) {
         if (typeof username !== "string" || typeof password !== "string" || password.length > 128) {
             return res.status(400).json({ error: "Enter your username and password." });
         }
-        // Counted before the slow check, so parallel guesses count too
-        const attemptsKey = getAttemptsKey("login", req);
-        if (await isBlocked(attemptsKey)) {
+        const guess = await startGuess(req, username);
+        if (guess.isBlocked) {
             return res.status(429).json({ error: "Too many attempts. Try again in 15 minutes." });
         }
 
-        const { rows: [user] } = await db.execute({ sql: "SELECT * FROM users WHERE username = ?", args: [username] });
+        const user = await findUser(username);
         // Also checks a password when the user doesn't exist, so the timing doesn't reveal it
-        const isCorrect = await checkPassword(password, user?.password_hash ?? await unusedHash);
+        const { isCorrect, key } = await checkPassword(password, user?.password_hash ?? await unusedHash);
         if (!user || !isCorrect) {
             return res.status(401).json({ error: "Wrong username or password." });
         }
 
-        const session = createSession(user.username);
+        const encrypted = user.data_key ? null : await encryptAccount(user, key);
+        const dataKey = encrypted?.dataKey ?? unlockDataKey((await findUser(username)).data_key, key);
+        const session = createSession(user.username, dataKey);
+        await db.batch([guess.forget, ...session.queries], "write");
+        setSessionCookie(res, session.token);
+        res.json({ username: user.username, recoveryCode: encrypted?.recoveryCode });
+    });
+
+    // A forgotten password: the recovery code replaces it. Also gives a new code, and logs out every device
+    router.post("/reset", async (req, res) => {
+        const { username, recoveryCode, password } = req.body ?? {};
+        if (typeof username !== "string" || typeof recoveryCode !== "string" || recoveryCode.length > 100) {
+            return res.status(400).json({ error: "Enter your username and recovery code." });
+        }
+        const guess = await startGuess(req, username);
+        if (guess.isBlocked) {
+            return res.status(429).json({ error: "Too many attempts. Try again in 15 minutes." });
+        }
+
+        const user = await findUser(username);
+        let dataKey;
+        try {
+            dataKey = unlockDataKey(user.recovery_key, getRecoveryKey(recoveryCode));
+        } catch {
+            return res.status(401).json({ error: "Wrong username or recovery code." });
+        }
+        const passwordError = await getPasswordError(password);
+        if (passwordError) {
+            await db.execute(guess.forget); // The code was right
+            return res.status(400).json({ error: passwordError });
+        }
+
+        const { stored, key } = await hashPassword(password);
+        const newCode = createRecoveryCode();
+        const session = createSession(user.username, dataKey);
         await db.batch([
-            { sql: "UPDATE attempts SET count = count - 1 WHERE key = ?", args: [attemptsKey] }, // Only failures count
+            {
+                sql: "UPDATE users SET password_hash = ?, data_key = ?, recovery_key = ? WHERE id = ?",
+                args: [stored, lockDataKey(dataKey, key), lockDataKey(dataKey, getRecoveryKey(newCode)), user.id]
+            },
+            { sql: "DELETE FROM sessions WHERE user_id = ?", args: [user.id] },
+            guess.forget,
             ...session.queries
         ], "write");
         setSessionCookie(res, session.token);
-        res.json({ username: user.username });
+        res.json({ username: user.username, recoveryCode: newCode });
+    });
+
+    // A new recovery code, for someone who lost theirs. The old one stops working
+    router.post("/recovery-code", requireUser, async (req, res) => {
+        const password = req.body?.password;
+        if (typeof password !== "string" || password.length > 128) {
+            return res.status(400).json({ error: "Enter your password." });
+        }
+        const guess = await startGuess(req, req.user.username);
+        if (guess.isBlocked) {
+            return res.status(429).json({ error: "Too many attempts. Try again in 15 minutes." });
+        }
+        if (!(await checkPassword(password, req.user.password_hash)).isCorrect) {
+            return res.status(400).json({ error: "Wrong password." });
+        }
+        const recoveryCode = createRecoveryCode();
+        await db.batch([
+            {
+                sql: "UPDATE users SET recovery_key = ? WHERE id = ?",
+                args: [lockDataKey(req.dataKey, getRecoveryKey(recoveryCode)), req.user.id]
+            },
+            guess.forget
+        ], "write");
+        res.json({ recoveryCode });
     });
 
     router.post("/logout", async (req, res) => {
@@ -304,20 +498,16 @@ function createAccounts(db) {
     });
 
     router.get("/me", requireUser, async (req, res) => {
-        const [{ rows }, { rows: qadaRows }] = await db.batch([
-            { sql: "SELECT day, prayer FROM completed_prayers WHERE user_id = ?", args: [req.user.id] },
-            { sql: "SELECT prayer, count FROM qada WHERE user_id = ?", args: [req.user.id] }
-        ], "read");
+        const { rows } = await db.execute({ sql: "SELECT id, data FROM records WHERE user_id = ?", args: [req.user.id] });
+        const records = rows.map(row => decryptRecord(req.dataKey, row));
+        const days = records.filter(({ day }) => day);
         // Same format as the browser's saved data: { "2026-12-30": ["fajr", "asr"] }
-        const history = {};
-        for (const { day, prayer } of rows) {
-            (history[day] ??= []).push(prayer);
-        }
         res.json({
             username: req.user.username,
-            city: JSON.parse(req.user.city),
-            history,
-            qada: Object.fromEntries(qadaRows.map(({ prayer, count }) => [prayer, count]))
+            city: req.user.city && JSON.parse(decrypt(req.dataKey, req.user.city, "city")),
+            history: Object.fromEntries(days.filter(({ prayers }) => prayers.length > 0).map(({ day, prayers }) => [day, prayers])),
+            excused: days.filter(({ excused }) => excused).map(({ day }) => day),
+            qada: Object.fromEntries(records.filter(({ qada }) => qada).map(({ qada, count }) => [qada, count]))
         });
     });
 
@@ -326,7 +516,10 @@ function createAccounts(db) {
         if (!city) {
             return res.status(400).json({ error: "This city is not valid." });
         }
-        await db.execute({ sql: "UPDATE users SET city = ? WHERE id = ?", args: [city, req.user.id] });
+        await db.execute({
+            sql: "UPDATE users SET city = ? WHERE id = ?",
+            args: [encrypt(req.dataKey, city, "city"), req.user.id]
+        });
         res.status(204).end();
     });
 
@@ -337,31 +530,47 @@ function createAccounts(db) {
         if (!isValidDay(day) || !PRAYERS.includes(prayer) || typeof completed !== "boolean") {
             return res.status(400).json({ error: "This prayer is not valid." });
         }
-        await db.execute({
-            sql: completed
-                ? "INSERT OR IGNORE INTO completed_prayers (user_id, day, prayer) VALUES (?, ?, ?)"
-                : "DELETE FROM completed_prayers WHERE user_id = ? AND day = ? AND prayer = ?",
-            args: [req.user.id, day, prayer]
-        });
+        await changeRecord(req, day, record => ({
+            day,
+            prayers: PRAYERS.filter(name => name === prayer ? completed : record?.prayers.includes(name)),
+            excused: record?.excused ?? false
+        }));
         res.status(204).end();
     });
 
-    // Sets a counter with { count: 12 }, or adds to it with { change: -1 }
+    // Days when someone is excused from praying, they don't end the streak
+    router.put("/excused/:day", requireUser, async (req, res) => {
+        const { day } = req.params;
+        const excused = req.body?.excused;
+        if (!isValidDay(day) || typeof excused !== "boolean") {
+            return res.status(400).json({ error: "This day is not valid." });
+        }
+        await changeRecord(req, day, record => ({ day, prayers: record?.prayers ?? [], excused }));
+        res.status(204).end();
+    });
+
+    // Sets a counter with { count: 12 }, or adds to it with { change: -1, id: "k3f9x2ab" }.
+    // A device that lost the connection sends its change again, the id stops it from counting twice.
     router.put("/qada/:prayer", requireUser, async (req, res) => {
         const { prayer } = req.params;
-        const { count, change } = req.body ?? {};
+        const { count, change, id } = req.body ?? {};
         const isValid = change === undefined ? isValidQada(count) : change === 1 || change === -1;
-        if (!PRAYERS.includes(prayer) || !isValid) {
+        const isValidId = id === undefined || (typeof id === "string" && /^[a-z0-9]{8}$/.test(id));
+        if (!PRAYERS.includes(prayer) || !isValid || !isValidId) {
             return res.status(400).json({ error: "This number is not valid." });
         }
-        const { rows } = await db.execute({
-            sql: `INSERT INTO qada (user_id, prayer, count) VALUES (:user, :prayer, MAX(0, :value))
-                ON CONFLICT (user_id, prayer) DO UPDATE SET
-                    count = CASE WHEN :isChange THEN MIN(:max, MAX(0, count + :value)) ELSE :value END
-                RETURNING count`,
-            args: { user: req.user.id, prayer, value: change ?? count, isChange: change === undefined ? 0 : 1, max: MAX_QADA }
+        const record = await changeRecord(req, prayer, saved => {
+            const { count: current, changes } = saved ?? { count: 0, changes: [] };
+            if (id && changes.includes(id)) {
+                return saved;
+            }
+            return {
+                qada: prayer,
+                count: change === undefined ? count : Math.min(MAX_QADA, Math.max(0, current + change)),
+                changes: id ? [...changes, id].slice(-SAVED_CHANGES) : changes
+            };
         });
-        res.json({ count: rows[0].count });
+        res.json({ count: record.count });
     });
 
     router.use((req, res) => res.status(404).json({ error: "Not found." }));

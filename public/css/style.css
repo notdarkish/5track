@@ -254,6 +254,12 @@ input[type="checkbox"]:checked::before {
     background-color: var(--day-partial);
 }
 
+/* Excused days: neither done nor missed */
+.day.is-excused {
+    color: white;
+    background: repeating-linear-gradient(135deg, rgba(167, 139, 250, 0.55) 0 4px, rgba(167, 139, 250, 0.3) 4px 8px);
+}
+
 /* Days that haven't happened yet */
 .day.is-future {
     color: rgba(255, 255, 255, 0.6);
@@ -316,9 +322,11 @@ li.box.is-next {
     display: none;
 }
 
-/* Prayers to make up: the button under the list, and its window */
-.qada-button {
+/* Under the list: the excused day switch, and the prayers to make up with their window */
+.qada-button,
+.excused-button {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     width: 100%;
     margin-top: 12px;
@@ -335,8 +343,60 @@ li.box.is-next {
     color: inherit;
 }
 
+.excused-button {
+    text-align: left;
+}
+
+.excused-button > span:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 10px;
+}
+
+.excused-button small {
+    font-size: 0.8rem;
+    color: #D9CCF5;
+}
+
+.excused-button:disabled,
+.qada-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.switch {
+    flex-shrink: 0;
+    width: 42px;
+    height: 24px;
+    padding: 3px;
+    background-color: rgba(255, 255, 255, 0.25);
+    border-radius: 12px;
+    transition: background-color 0.2s ease;
+}
+
+.switch::after {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 18px;
+    background-color: white;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+}
+
+.excused-button[aria-pressed="true"] .switch {
+    background-color: #A78BFA;
+}
+
+.excused-button[aria-pressed="true"] .switch::after {
+    transform: translateX(18px);
+}
+
 .qada-button:hover,
-.qada-button:focus-visible {
+.qada-button:focus-visible,
+.excused-button:hover,
+.excused-button:focus-visible {
     border-color: #FFFAF0;
     outline: none;
 }
@@ -392,7 +452,7 @@ li.box.is-next {
     appearance: none;
 }
 
-/* Windows to change the city and the prayers to make up */
+/* Windows to change the city, the prayers to make up and the account */
 .dialog {
     width: min(440px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
@@ -478,6 +538,7 @@ li.box.is-next {
 .sun,
 .cloud,
 .land {
+    overflow: visible; /* Wide and short windows would cut the top of the mosque */
     position: absolute;
     opacity: 0;
     transition: opacity 3s ease;
@@ -922,7 +983,7 @@ li.box.is-next {
     background-color: rgba(14, 6, 34, 0.62);
 }
 
-.sky[data-prayer] ~ main :is(.qada-button, .account-button) {
+.sky[data-prayer] ~ main :is(.qada-button, .excused-button, .account-button) {
     background-color: rgba(14, 6, 34, 0.7);
 }
 
@@ -1167,6 +1228,31 @@ li.box.is-next {
     cursor: pointer;
 }
 
+a.link-button:hover {
+    color: white;
+}
+
+a.main-button:hover {
+    color: #2D1B69;
+}
+
+.recovery-code {
+    padding: 14px 8px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: min(1.05rem, 4.3vw);
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+    background-color: rgba(0, 0, 0, 0.35);
+    border: 2px dashed rgba(255, 255, 255, 0.35);
+    border-radius: 10px;
+    user-select: all;
+}
+
+.login-form h2:focus {
+    outline: none;
+}
+
 .account-button:focus-visible,
 .main-button:focus-visible,
 .link-button:focus-visible {
@@ -1265,7 +1351,8 @@ li.box.is-next {
         font-size: 0.875rem;
     }
 
-    .qada-button {
+    .qada-button,
+    .excused-button {
         padding: 10px 16px;
     }
 

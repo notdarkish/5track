@@ -19,10 +19,21 @@ And it led me to this! It's not the learning project I had planned, but it's one
 - Lets you check off each prayer, and correct past days if you forgot
 - Keeps count of the prayers you have to make up (qada)
 - Fills a calendar as you go, with complete days in gold
+- Lets you mark the days you are excused from praying, so they don't end your streak
 - Counts your streak of complete days, with an animated person praying whose design changes as it grows
 - Shows one reminder about prayer per day, from the Quran or Sahih al-Bukhari
 - Works without an account, or with one to find your prayers on all your devices
+- Works offline, and saves your changes when the internet is back
 - Can be added to your phone's home screen like an app
+
+## How accounts are protected
+
+- Your prayers, excused days, counters and city are encrypted. The keys are locked with your password and your recovery code, which are never saved, so a stolen database doesn't show them. Usernames are not encrypted
+- Passwords are only kept as slow, salted hashes (scrypt), and the ones known from data leaks are refused
+- A forgotten password can be replaced with the recovery code shown when you sign up. Without the password and the code, nobody can open the account, not even me
+- Password guessing is limited, and other websites can't make changes in your name
+
+The details are in [encryption.js](encryption.js) and [accounts.js](accounts.js).
 
 ## Built with
 
@@ -32,6 +43,7 @@ And it led me to this! It's not the learning project I had planned, but it's one
 - [Vercel](https://vercel.com) to put it online
 - [Aladhan](https://aladhan.com/prayer-times-api) for the prayer times, and [Open-Meteo](https://open-meteo.com) for the city search
 - [Al Quran Cloud](https://alquran.cloud/api) and [hadith-api](https://github.com/fawazahmed0/hadith-api) for the daily reminders
+- [Have I Been Pwned](https://haveibeenpwned.com/Passwords) to refuse leaked passwords. It only receives the first 5 characters of the password's hash, never the password
 
 ## Run it on your computer
 

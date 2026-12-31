@@ -3,16 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css" integrity="sha384-DCY3M8xLkMu6c9IKcKbe+jHKMjelnwC0p+SBaxfHxoBYZWdJF2X400UdBCgATtAB" crossorigin="anonymous">
     <link rel="stylesheet" href="css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
     <link rel="apple-touch-icon" href="images/icon-180.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2D1B69">
     <title>Log in - 5Track</title>
+    <script src="js/recovery.js" defer></script>
     <script src="js/login.js" defer></script>
 </head>
 <body>
@@ -25,10 +26,14 @@
                     <label for="username">Username</label>
                     <input class="text-input" id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required>
                 </div>
+                <div id="recovery-field" hidden>
+                    <label for="recovery-code">Recovery code</label>
+                    <input class="text-input" id="recovery-code" name="recovery-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+                </div>
                 <div>
-                    <label for="password">Password</label>
+                    <label for="password" id="password-label">Password</label>
                     <input class="text-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="password-hint" required>
-                    <p class="hint" id="password-hint" hidden>At least 8 characters. Keep it safe, it can't be reset.</p>
+                    <p class="hint" id="password-hint" hidden>At least 8 characters. A few random words work well.</p>
                 </div>
                 <p class="hint" id="import-hint" hidden>The prayers saved in this browser will be moved to your account.</p>
                 <p class="form-error" id="form-error" role="alert"></p>
@@ -37,7 +42,16 @@
                     <span id="switch-text">No account yet?</span>
                     <button class="link-button" id="switch-button" type="button">Sign up</button>
                 </p>
+                <p class="has-text-centered" id="forgot-link"><a class="link-button" href="#reset">Forgot your password?</a></p>
             </form>
+            <div class="box login-form" id="recovery-result" hidden>
+                <h2 class="title is-4 mb-0" tabindex="-1">Save your recovery code</h2>
+                <p>If you forget your password, this code is the only way back into your account. Keep it somewhere safe, like a password manager.</p>
+                <p class="recovery-code"></p>
+                <button class="account-button copy-button" type="button">Copy</button>
+                <p class="hint">It won't be shown again. If you had an older code, it no longer works.</p>
+                <a class="main-button has-text-centered" href="/">I saved it, continue</a>
+            </div>
         </div>
     </main>
 </body>

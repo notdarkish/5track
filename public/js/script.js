@@ -1,6 +1,9 @@
 // The clock, the prayer times and the next prayer. Days are written as YYYY-MM-DD.
 const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
 const RETRY_DELAY = 60 * 1000;
+const TIMES_KEY = "prayerTimes"; // The next days are saved in the browser, to work offline
+const DAYS_PER_REQUEST = 8;
+const DAYS_IN_ADVANCE = 3; // Loads more when there are fewer days left than this
 
 const dateElement = document.querySelector("#current-date");
 const clockElement = document.querySelector("#current-time");
@@ -27,17 +30,38 @@ function getCityDay(now) {
     return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-function getNextDay(day) {
+function addDays(day, count) {
     const date = new Date(`${day}T00:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + 1);
+    date.setUTCDate(date.getUTCDate() + count);
     return date.toISOString().slice(0, 10);
 }
 
-async function loadPrayerTimes(day, entry) {
+function getPlace() {
+    return `${city.latitude},${city.longitude},${city.timeZone}`;
+}
+
+function readSavedTimes() {
+    const saved = readSaved(TIMES_KEY, null); // In calendar.js
+    return saved?.place === getPlace()
+        ? new Map(Object.entries(saved.days).map(([day, times]) => [day, { times: times.map(time => new Date(time)) }]))
+        : new Map();
+}
+
+function saveTimes() {
+    const days = [...prayerTimes].filter(([day, { times }]) => times && day >= currentDay);
+    localStorage.setItem(TIMES_KEY, JSON.stringify({
+        place: getPlace(),
+        days: Object.fromEntries(days.map(([day, { times }]) => [day, times]))
+    }));
+}
+
+// Loads this day and the ones after it
+async function loadPrayerTimes(firstDay) {
     // Without a calculation method, the API uses the one of the closest authority (ISNA in North America)
-    const apiDay = day.split("-").reverse().join("-");
-    const url = `https://api.aladhan.com/v1/timings/${apiDay}?latitude=${city.latitude}&longitude=${city.longitude}`
-        + `&timezonestring=${encodeURIComponent(city.timeZone)}&iso8601=true`;
+    const place = getPlace();
+    const formatDay = day => day.split("-").reverse().join("-");
+    const url = `https://api.aladhan.com/v1/calendar/from/${formatDay(firstDay)}/to/${formatDay(addDays(firstDay, DAYS_PER_REQUEST - 1))}`
+        + `?latitude=${city.latitude}&longitude=${city.longitude}&timezonestring=${encodeURIComponent(city.timeZone)}&iso8601=true`;
 
     try {
         const response = await fetch(url);
@@ -45,8 +69,14 @@ async function loadPrayerTimes(day, entry) {
             throw new Error(`API answered with status ${response.status}`);
         }
         const { data } = await response.json();
-        const { Fajr, Dhuhr, Asr, Maghrib, Isha } = data.timings;
-        entry.times = [Fajr, Dhuhr, Asr, Maghrib, Isha].map(time => new Date(time));
+        if (place !== getPlace()) {
+            return; // The city was changed while loading
+        }
+        for (const { date, timings: { Fajr, Dhuhr, Asr, Maghrib, Isha } } of data) {
+            const times = [Fajr, Dhuhr, Asr, Maghrib, Isha].map(time => new Date(time));
+            prayerTimes.set(formatDay(date.gregorian.date), { times });
+        }
+        saveTimes();
         update();
     } catch (error) {
         console.error("Could not load the prayer times:", error);
@@ -62,7 +92,7 @@ function getPrayerTimes(day, now) {
     }
     if (!entry.times && now - entry.lastAttempt >= RETRY_DELAY) {
         entry.lastAttempt = now.getTime();
-        loadPrayerTimes(day, entry);
+        loadPrayerTimes(day);
     }
     return entry.times;
 }
@@ -77,7 +107,7 @@ function getNextPrayer(now) {
         return { index, time: todayTimes[index], isTomorrow: false };
     }
     // After Isha, the next prayer is tomorrow's Fajr
-    const tomorrowTimes = getPrayerTimes(getNextDay(currentDay), now);
+    const tomorrowTimes = getPrayerTimes(addDays(currentDay, 1), now);
     return tomorrowTimes && { index: 0, time: tomorrowTimes[0], isTomorrow: true };
 }
 
@@ -116,12 +146,15 @@ function update() {
         startDay(day); // In calendar.js
     }
     showPrayerTimes(now);
+    if (getPrayerTimes(currentDay, now)) {
+        getPrayerTimes(addDays(currentDay, DAYS_IN_ADVANCE), now); // Asks for more days before they are needed
+    }
     showSky(getPrayerTimes(currentDay, now), now); // In sky.js
 }
 
 // Called by city.js, everything depends on the city
 function changeCity() {
-    prayerTimes = new Map();
+    prayerTimes = readSavedTimes();
     currentDay = null;
     createFormats();
     update();
@@ -135,3 +168,6 @@ function tick() {
 
 changeCity();
 tick();
+
+// Keeps a copy of the website in the browser, to open it offline
+navigator.serviceWorker?.register("/sw.js").catch(error => console.error("Could not prepare the offline mode:", error));

@@ -49,7 +49,7 @@ function useCity(newCity) {
 
 async function chooseCity(newCity) {
     try {
-        if (isUsingAccount()) {
+        if (account) {
             await saveCity(newCity); // In account.js
         }
         useCity(newCity);

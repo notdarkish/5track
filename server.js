@@ -7,6 +7,15 @@ const { createAccounts, openDatabase } = require("./accounts.js");
 
 const app = express();
 app.disable("x-powered-by");
+if (!process.env.VERCEL) {
+    // The security headers that Vercel adds online, so both work the same. They only allow the scripts of this
+    // website and the services it uses: a new service has to be added there
+    const [{ headers }] = require("./vercel.json").headers;
+    app.use((req, res, next) => {
+        headers.forEach(({ key, value }) => res.set(key, value));
+        next();
+    });
+}
 app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] })); // /login opens login.html
 app.use("/api", createAccounts(openDatabase()));
 

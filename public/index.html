@@ -3,16 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css" integrity="sha384-DCY3M8xLkMu6c9IKcKbe+jHKMjelnwC0p+SBaxfHxoBYZWdJF2X400UdBCgATtAB" crossorigin="anonymous">
     <link rel="stylesheet" href="css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
     <link rel="apple-touch-icon" href="images/icon-180.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2D1B69">
     <title>5Track</title>
+    <meta name="description" content="Track your five daily prayers, with prayer times for your city, a calendar and a streak.">
+    <!-- The preview shown when the link is shared -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="5Track">
+    <meta property="og:title" content="5Track, your five daily prayers">
+    <meta property="og:description" content="Prayer times for your city, a calendar that fills with gold, and a streak to keep going.">
+    <meta property="og:url" content="https://5track-puce.vercel.app/">
+    <meta property="og:image" content="https://5track-puce.vercel.app/images/preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The 5Track logo in front of a sunset">
+    <meta name="twitter:card" content="summary_large_image">
     <script src="js/city.js" defer></script>
     <script src="js/reminders.js" defer></script>
     <script src="js/figure.js" defer></script>
@@ -20,6 +32,7 @@
     <script src="js/qada.js" defer></script>
     <script src="js/sky.js" defer></script>
     <script src="js/script.js" defer></script>
+    <script src="js/recovery.js" defer></script>
     <script src="js/account.js" defer></script>
 </head>
 <body>
@@ -61,7 +74,7 @@
                 <h1><img class="logo" src="images/logo.svg" alt="5Track"></h1>
                 <a class="account-button" id="login-link" href="/login" hidden>Log in</a>
                 <div class="account-info" id="account-info" hidden>
-                    <span class="account-name" id="account-name"></span>
+                    <button class="link-button account-name" id="account-name" type="button" aria-haspopup="dialog"></button>
                     <button class="account-button" id="logout-button" type="button">Log out</button>
                 </div>
                 <p class="account-message" id="account-message" role="status"></p>
@@ -114,6 +127,10 @@
                         <input type="checkbox" autocomplete="off" id="isha">
                     </li>
                 </ol>
+                <button class="excused-button" id="excused-button" type="button" aria-pressed="false" title="For days when you are excused from praying, such as during a period. Your streak continues after them.">
+                    <span>Excused day<small>Doesn't end your streak</small></span>
+                    <span class="switch" aria-hidden="true"></span>
+                </button>
                 <button class="qada-button" id="qada-button" type="button" aria-haspopup="dialog">
                     <span>Prayers to make up</span>
                     <strong id="qada-total">0</strong>
@@ -293,8 +310,29 @@
                 <button class="qada-more" type="button" aria-label="Add one missed Isha">+</button>
             </li>
         </ul>
-        <p class="form-error" id="qada-message" role="alert"></p>
     </dialog>
-    
+
+    <dialog class="dialog" id="account-dialog" aria-labelledby="account-title">
+        <div class="dialog-header">
+            <h2 class="title is-4 mb-0" id="account-title">Your account</h2>
+            <button class="account-button" id="account-close" type="button">Close</button>
+        </div>
+        <form class="login-form" id="recovery-form">
+            <p>Lost your recovery code? Enter your password to get a new one.</p>
+            <div>
+                <label for="account-password">Password</label>
+                <input class="text-input" id="account-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+            </div>
+            <p class="form-error" id="recovery-error" role="alert"></p>
+            <button class="main-button" type="submit">Get a new recovery code</button>
+        </form>
+        <div class="login-form" id="recovery-result" hidden>
+            <h2 class="title is-4 mb-0" tabindex="-1">Save your recovery code</h2>
+            <p>If you forget your password, this code is the only way back into your account. Keep it somewhere safe, like a password manager.</p>
+            <p class="recovery-code"></p>
+            <button class="account-button copy-button" type="button">Copy</button>
+            <p class="hint">It won't be shown again. If you had an older code, it no longer works.</p>
+        </div>
+    </dialog>
 </body>
 </html>

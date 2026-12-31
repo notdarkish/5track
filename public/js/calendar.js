@@ -1,6 +1,7 @@
 // Saves which prayers were completed each day, and colours the calendar with it.
 // Days are written as YYYY-MM-DD. Saved data looks like: { "2026-12-30": ["fajr", "asr"] }
 const STORAGE_KEY = "completedPrayers";
+const EXCUSED_KEY = "excusedDays"; // Days without prayer, that don't end the streak: ["2026-12-31"]
 
 const checkboxes = [...document.querySelectorAll('input[type="checkbox"]')];
 const calendarElement = document.querySelector("#calendar");
@@ -21,78 +22,55 @@ const STREAK_STAGES = [
 
 const editingElement = document.querySelector("#editing-day");
 const editingText = document.querySelector("#editing-text");
+const excusedButton = document.querySelector("#excused-button");
 
 let today = null;
 let selectedDay = null; // The day shown in the prayer list, today unless another one is clicked
 let shownMonth = null; // YYYY-MM
 
-// Only used when logged in, null means the prayers are saved in the browser
-let accountHistory = null; // What the page shows
-let confirmedHistory = null; // What the server has saved
-let pendingSaves = 0;
-let lastSave = Promise.resolve();
+// The account when logged in: { username, city, history, excused, qada }, set by account.js.
+// Null means everything is saved in the browser
+let account = null;
 
-function isUsingAccount() {
-    return accountHistory !== null;
-}
-
-// Called by account.js once the account is loaded
-function useAccountHistory(history) {
-    accountHistory = history;
-    confirmedHistory = structuredClone(history);
-    showSavedPrayers();
+function readSaved(key, fallback) {
+    try {
+        return JSON.parse(localStorage.getItem(key)) || fallback;
+    } catch {
+        return fallback;
+    }
 }
 
 function readHistory() {
-    if (isUsingAccount()) {
-        return accountHistory;
-    }
-    try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-    } catch {
-        return {};
-    }
+    return account ? account.history : readSaved(STORAGE_KEY, {});
 }
 
-function setPrayer(history, day, prayer, completed) {
+function readExcused() {
+    return account ? account.excused : readSaved(EXCUSED_KEY, []);
+}
+
+function savePrayer(day, prayer, completed) {
+    const history = readHistory();
     const others = (history[day] || []).filter(name => name !== prayer);
     history[day] = completed ? [...others, prayer] : others;
+    if (account) {
+        saveChange(`/api/prayers/${day}/${prayer}`, { completed }); // In account.js
+    } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+    }
 }
 
-// Sends the change to the server, one at a time so they arrive in order
-function saveToAccount(day, prayer, completed) {
-    setPrayer(accountHistory, day, prayer, completed);
-    pendingSaves++;
-    lastSave = lastSave.then(async () => {
-        try {
-            await savePrayer(day, prayer, completed); // In account.js
-            setPrayer(confirmedHistory, day, prayer, completed);
-            setPrayer(accountHistory, day, prayer, completed);
-            accountMessage.textContent = "";
-        } catch (error) {
-            console.error("Could not save the prayer:", error);
-            accountHistory[day] = [...(confirmedHistory[day] || [])];
-            accountMessage.textContent = "Could not save. Check your connection and try again.";
-        }
-        pendingSaves--;
-        if (pendingSaves === 0) {
-            const shown = checkboxes.filter(box => box.checked).map(box => box.id);
-            const saved = accountHistory[selectedDay] || [];
-            // Redraw only after a failed save, so animations aren't cut
-            if (shown.length !== saved.length || shown.some(id => !saved.includes(id))) {
-                showSavedPrayers();
-            }
-        }
-    });
+function saveExcused(day, excused) {
+    const others = readExcused().filter(other => other !== day);
+    const days = excused ? [...others, day] : others;
+    if (account) {
+        account.excused = days;
+        saveChange(`/api/excused/${day}`, { excused });
+    } else {
+        localStorage.setItem(EXCUSED_KEY, JSON.stringify(days));
+    }
 }
 
-function saveSelectedDay() {
-    const history = readHistory();
-    history[selectedDay] = checkboxes.filter(box => box.checked).map(box => box.id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-}
-
-function createDay(day, completed) {
+function createDay(day, completed, isExcused) {
     const element = document.createElement("button");
     element.type = "button";
     element.className = "day";
@@ -117,12 +95,14 @@ function createDay(day, completed) {
 
     if (completed === checkboxes.length) {
         element.classList.add("is-complete");
+    } else if (isExcused) {
+        element.classList.add("is-excused");
     } else if (completed > 0) {
         element.classList.add("is-partial");
     }
 
     // Shown on hover, and read by screen readers
-    const summary = `${completed} of ${checkboxes.length} prayers`;
+    const summary = `${completed} of ${checkboxes.length} prayers${isExcused ? ", excused" : ""}`;
     element.title = `${summary}, click to edit`;
     const hiddenText = document.createElement("span");
     hiddenText.className = "is-sr-only";
@@ -133,6 +113,7 @@ function createDay(day, completed) {
 
 function renderCalendar() {
     const history = readHistory();
+    const excused = readExcused();
     const [year, month] = shownMonth.split("-").map(Number);
     const firstDay = new Date(year, month - 1, 1);
     const numberOfDays = new Date(year, month, 0).getDate();
@@ -149,7 +130,7 @@ function renderCalendar() {
 
     for (let number = 1; number <= numberOfDays; number++) {
         const day = `${shownMonth}-${String(number).padStart(2, "0")}`;
-        cells.push(createDay(day, (history[day] || []).length));
+        cells.push(createDay(day, (history[day] || []).length, excused.includes(day)));
     }
 
     // Place the 1st under the right weekday, the other days follow
@@ -163,16 +144,19 @@ function getPreviousDay(day) {
     return date.toISOString().slice(0, 10);
 }
 
-// Counts the days in a row with every prayer completed
+// Counts the days in a row with every prayer completed. Excused days don't count, but don't end it either
 function getStreak() {
     const history = readHistory();
+    const excused = new Set(readExcused());
     const isComplete = day => (history[day] || []).length === checkboxes.length;
 
     // Today isn't over yet, so an unfinished today doesn't break the streak
     let day = isComplete(today) ? today : getPreviousDay(today);
     let streak = 0;
-    while (isComplete(day)) {
-        streak++;
+    while (isComplete(day) || excused.has(day)) {
+        if (isComplete(day)) {
+            streak++;
+        }
         day = getPreviousDay(day);
     }
     return streak;
@@ -188,6 +172,15 @@ function renderStreak() {
     return hasChanged;
 }
 
+// After a change, a new number is filled with gold
+function updateStreak() {
+    if (renderStreak()) {
+        streakText.classList.remove("just-updated");
+        void streakText.offsetWidth; // Lets the animation start again if it was still playing
+        streakText.classList.add("just-updated");
+    }
+}
+
 function changeMonth(offset) {
     const [year, month] = shownMonth.split("-").map(Number);
     const date = new Date(year, month - 1 + offset, 1);
@@ -200,6 +193,7 @@ function showSavedPrayers() {
     for (const box of checkboxes) {
         box.checked = completed.includes(box.id);
     }
+    excusedButton.setAttribute("aria-pressed", readExcused().includes(selectedDay));
     renderCalendar();
     renderStreak();
 }
@@ -234,17 +228,9 @@ function startDay(day) {
 
 for (const box of checkboxes) {
     box.addEventListener("change", () => {
-        if (isUsingAccount()) {
-            saveToAccount(selectedDay, box.id, box.checked);
-        } else {
-            saveSelectedDay();
-        }
+        savePrayer(selectedDay, box.id, box.checked);
         renderCalendar();
-        if (renderStreak()) {
-            streakText.classList.remove("just-updated");
-            void streakText.offsetWidth; // Lets the animation start again if it was still playing
-            streakText.classList.add("just-updated");
-        }
+        updateStreak();
         box.classList.toggle("just-checked", box.checked); // Plays the animation
 
         if (box.checked && checkboxes.every(checkbox => checkbox.checked)) {
@@ -253,6 +239,14 @@ for (const box of checkboxes) {
     });
     box.addEventListener("animationend", () => box.classList.remove("just-checked"));
 }
+
+excusedButton.addEventListener("click", () => {
+    const isExcused = excusedButton.getAttribute("aria-pressed") !== "true";
+    saveExcused(selectedDay, isExcused);
+    excusedButton.setAttribute("aria-pressed", isExcused);
+    renderCalendar();
+    updateStreak();
+});
 
 streakText.addEventListener("animationend", () => streakText.classList.remove("just-updated"));
 previousButton.addEventListener("click", () => changeMonth(-1));
