@@ -1,2 +1,9 @@
 # The database: accounts and prayers, never commit it
 data/
+
+# Installed with "npm install"
+node_modules/
+
+# Secrets and local Vercel settings
+.env*
+.vercel

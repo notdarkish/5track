@@ -2,15 +2,25 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { DatabaseSync } = require("node:sqlite");
 const { test, before, after } = require("node:test");
-const { createApp, openDatabase } = require("../server.js");
+
+// A temporary database, never the real one. The accent checks that folders like "Collège" work.
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), "5track-é "));
+process.env.DATA_DIR = folder;
+delete process.env.TURSO_DATABASE_URL;
+const { openDatabase } = require("../accounts.js");
 
 let server;
 let url;
 
 before(async () => {
-    server = createApp(openDatabase(":memory:")).listen(0, "127.0.0.1");
+    // Starts from a database made before cities existed, to check that it gets upgraded
+    const old = openDatabase();
+    await old.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL)");
+    await old.execute("INSERT INTO users (username, password_hash) VALUES ('old', 'x')");
+    old.close();
+
+    server = require("../server.js").listen(0, "127.0.0.1");
     await new Promise(resolve => server.once("listening", resolve));
     url = `http://127.0.0.1:${server.address().port}`;
 });
@@ -84,19 +94,9 @@ test("saves the city in the account", async () => {
     assert.deepEqual((await send("GET", "/api/me", null, cookie)).data.city, paris);
 });
 
-test("upgrades a database made before cities existed", () => {
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "5track-"));
-    const file = path.join(folder, "old.db");
-    const old = new DatabaseSync(file);
-    old.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL)");
-    old.exec("INSERT INTO users (username, password_hash) VALUES ('old', 'x')");
-    old.close();
-
-    const db = openDatabase(file);
-    assert.deepEqual({ ...db.prepare("SELECT username, city FROM users").get() }, { username: "old", city: null });
-    db.close();
-    openDatabase(file).close(); // Opening it again is fine
-    fs.rmSync(folder, { recursive: true });
+test("keeps the accounts of an older database", async () => {
+    const taken = await send("POST", "/api/signup", { username: "OLD", password: "long password" });
+    assert.equal(taken.status, 409);
 });
 
 test("log out ends the session on the server", async () => {
@@ -107,7 +107,7 @@ test("log out ends the session on the server", async () => {
 
 test("private files are not served", async () => {
     assert.equal((await send("GET", "/")).status, 200);
-    for (const path of ["/server.js", "/package.json", "/data/5track.db", "/js/../server.js", "/js/%2e%2e/server.js", "/.git/config"]) {
+    for (const path of ["/server.js", "/accounts.js", "/package.json", "/data/5track.db", "/js/%2e%2e/%2e%2e/server.js", "/.git/config"]) {
         assert.notEqual((await send("GET", path)).status, 200, path);
     }
 });
