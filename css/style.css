@@ -1,0 +1,432 @@
+body {
+    color: white;
+    font-family: "Google Sans", sans-serif;
+    font-optical-sizing: auto;
+    font-weight: 400;
+    font-style: normal;
+    font-variation-settings:
+        "GRAD" 0;
+    padding:30px;
+    background: linear-gradient(to left, #4B0082, #2D1B69);
+}
+
+
+li {
+    display: flex;
+    gap: 10px;
+    list-style-type: None;
+}
+
+.columns {
+    gap: 12px;
+    min-height: calc(100vh - 60px + 1.5rem);
+}
+
+.column {
+    flex: 0 0 calc((100% - 24px) / 3); /* 3 equal columns, minus the 2 gaps */
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.box {
+    flex: 1 1 0;
+    background-color: rgba(0, 0, 0, 0.40);
+}
+
+input[type="checkbox"] {
+    appearance: none;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+input[type="checkbox"]:hover {
+    border-color: #FFFAF0;
+}
+
+input[type="checkbox"]:focus-visible {
+    outline: 2px solid #A78BFA;
+    outline-offset: 3px;
+}
+
+input[type="checkbox"]:checked {
+    border-color: #FFFAF0;
+    background-color: #FFFAF0;
+}
+
+/* The checkmark, hidden until checked, then drawn from left to right */
+input[type="checkbox"]::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background: url("../images/check.svg") center / contain no-repeat;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.15s ease;
+}
+
+input[type="checkbox"]:checked::before {
+    clip-path: inset(0);
+    transition: clip-path 0.3s ease-out 0.1s;
+}
+
+/* Added by calendar.js when a prayer gets checked */
+.just-checked {
+    animation: check-pop 0.5s ease-out;
+}
+
+@keyframes check-pop {
+    0% {
+        transform: scale(0.85);
+        box-shadow: 0 0 0 0 rgba(255, 250, 240, 0.5);
+    }
+    45% {
+        transform: scale(1.12);
+    }
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 14px rgba(255, 250, 240, 0);
+    }
+}
+
+/* For people who turned animations off on their device */
+@media (prefers-reduced-motion: reduce) {
+    input[type="checkbox"],
+    input[type="checkbox"]::before,
+    input[type="checkbox"]:checked::before {
+        animation: none;
+        transition: none;
+    }
+}
+
+.clock-size {
+    font-size: clamp(2.5rem, 5vw, 8rem);
+    font-weight: 700;
+    color: white;
+    white-space: nowrap;
+}
+
+.box,
+.title {
+    color: white;
+}
+
+.logo {
+    display: block;
+    height: 48px;
+}
+
+/* Prayer name and time on the same line */
+.prayer-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 14px;
+}
+
+/* Outline around each column (the logo stays outside of it) */
+.framed {
+    padding: 0.75rem;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 16px;
+}
+
+/* On phones the columns are stacked, so space them vertically */
+@media (max-width: 768px) {
+    .column + .column {
+        margin-top: 12px;
+    }
+}
+
+/* Calendar */
+:root {
+    --day-complete: linear-gradient(135deg, #C08A2A 0%, #EBC463 28%, #FFF3C8 46%, #E6B54E 64%, #B57C20 100%);
+    --day-partial: #A78BFA;
+    --day-empty: #CDC6DC;
+}
+
+.calendar-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.month-button {
+    width: 32px;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: white;
+    cursor: pointer;
+}
+
+.month-button:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.calendar {
+    flex-grow: 1;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-auto-rows: minmax(24px, 1fr);
+    gap: 4px;
+}
+
+.weekday,
+.day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+}
+
+.day {
+    position: relative;
+    border-radius: 6px;
+    font-weight: 600;
+    color: #2D1B69;
+    background-color: var(--day-empty);
+}
+
+/* Polished gold: metallic gradient, bright top edge and a soft glow */
+.day.is-complete {
+    overflow: hidden;
+    color: #3B2100;
+    background: var(--day-complete);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.7),
+        inset 0 -1px 0 rgba(90, 50, 0, 0.4),
+        0 0 8px rgba(240, 200, 100, 0.35);
+}
+
+/* A streak of light that crosses the gold from time to time.
+   --day-number is set in calendar.js, so it travels from one day to the next */
+.day.is-complete::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.6) 50%, transparent 70%);
+    transform: translateX(-100%);
+    animation: gold-shine 6s ease-in-out calc(var(--day-number) * 0.07s) infinite;
+}
+
+/* Added by calendar.js when the 5th prayer gets checked */
+.just-completed {
+    animation: gold-pop 0.7s ease-out;
+}
+
+@keyframes gold-shine {
+    0% {
+        transform: translateX(-100%);
+    }
+    18%,
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes gold-pop {
+    40% {
+        transform: scale(1.2);
+        box-shadow: 0 0 22px 6px rgba(255, 215, 120, 0.8);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .day.is-complete,
+    .day.is-complete::after {
+        animation: none;
+    }
+}
+
+.day.is-partial {
+    background-color: var(--day-partial);
+}
+
+/* Days that haven't happened yet */
+.day.is-future {
+    color: rgba(255, 255, 255, 0.6);
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.day.is-today {
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+
+/* Reminders: the list scrolls inside its box */
+.reminder-list {
+    flex: 1 1 0;
+    min-height: 200px;
+    padding-right: 12px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(167, 139, 250, 0.6) transparent;
+}
+
+.reminder-list li {
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 0;
+}
+
+.reminder-list li:first-child {
+    padding-top: 0;
+}
+
+.reminder-list li + li {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.reminder-list cite {
+    font-size: 0.875rem;
+    font-style: normal;
+    color: #C4B0FF;
+}
+
+/* Log in button, or name and log out button, next to the logo */
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.account-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.account-name {
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-button {
+    flex-shrink: 0;
+    padding: 6px 16px;
+    font: inherit;
+    color: white;
+    background-color: rgba(0, 0, 0, 0.4);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.account-button:hover {
+    color: white;
+    border-color: #FFFAF0;
+}
+
+.account-message {
+    flex-basis: 100%;
+    font-size: 0.9rem;
+}
+
+.account-message:empty,
+.form-error:empty,
+[hidden] {
+    display: none !important;
+}
+
+/* Login page */
+.login-page {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 420px;
+    min-height: calc(100vh - 60px);
+    margin: 0 auto;
+}
+
+.login-page > a {
+    align-self: center;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    color: white;
+}
+
+.login-form .title {
+    margin-bottom: 0;
+}
+
+.text-input {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 10px 12px;
+    font: inherit;
+    color: white;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-radius: 10px;
+}
+
+.text-input:focus {
+    border-color: #FFFAF0;
+    outline: none;
+}
+
+.hint {
+    margin-top: 4px;
+    font-size: 0.9rem;
+    color: #D9CCF5;
+}
+
+.form-error {
+    color: #FFB3C1;
+}
+
+.main-button {
+    padding: 10px;
+    font: inherit;
+    font-weight: 700;
+    color: #2D1B69;
+    background-color: #FFFAF0;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.main-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.link-button {
+    padding: 0;
+    font: inherit;
+    color: white;
+    text-decoration: underline;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.account-button:focus-visible,
+.main-button:focus-visible,
+.link-button:focus-visible {
+    outline: 2px solid #FFFAF0;
+    outline-offset: 3px;
+}
