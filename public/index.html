@@ -18,10 +18,34 @@
     <script src="js/figure.js" defer></script>
     <script src="js/calendar.js" defer></script>
     <script src="js/qada.js" defer></script>
+    <script src="js/sky.js" defer></script>
     <script src="js/script.js" defer></script>
     <script src="js/account.js" defer></script>
 </head>
 <body>
+    <!-- The background, it follows the current prayer -->
+    <div class="sky" id="sky" aria-hidden="true">
+        <div class="sky-color is-fajr"></div>
+        <div class="sky-color is-dhuhr"></div>
+        <div class="sky-color is-asr"></div>
+        <div class="sky-color is-maghrib"></div>
+        <div class="sky-color is-isha"></div>
+        <div class="stars"></div>
+        <div class="stars is-second"></div>
+        <div class="moon"></div>
+        <div class="sun"></div>
+        <div class="cloud"></div>
+        <div class="cloud is-second"></div>
+        <div class="cloud is-third"></div>
+        <svg class="land" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice">
+            <path class="land-back" d="M0 170 C180 90 330 120 520 160 C720 200 860 100 1060 110 C1230 118 1340 170 1440 140 V300 H0Z"/>
+            <g class="land-front">
+                <!-- Mosque -->
+                <path transform="translate(690 -6)" d="M252 240 V122 H348 V240Z M256 124 C240 84 278 72 300 42 C322 72 360 84 344 124Z M297 44 V24 H303 V44Z M218 240 V72 H236 V240Z M214 72 H240 V79 H214Z M219 73 C219 54 227 50 227 40 C227 50 235 54 235 73Z M364 240 V72 H382 V240Z M360 72 H386 V79 H360Z M365 73 C365 54 373 50 373 40 C373 50 381 54 381 73Z"/>
+                <path d="M0 235 C200 185 420 250 640 235 C860 220 1000 195 1180 215 C1300 228 1380 215 1440 205 V300 H0Z"/>
+            </g>
+        </svg>
+    </div>
     <main class="columns">
         <div class="column p-0">
             <header class="page-header mb-3">
@@ -116,7 +140,7 @@
             <section class="box streak-box is-flex is-flex-direction-column is-align-items-center is-justify-content-space-between">
                 <h2 class="title is-3">Streak</h2>
                 <button class="figure-button" id="figure-button" type="button" aria-label="Pause the animation">
-                <svg id="streak-figure" data-stage="1" viewBox="0 -60 410 360" width="260" aria-hidden="true">
+                <svg id="streak-figure" data-stage="1" viewBox="0 -95 410 395" width="245" aria-hidden="true">
                     <defs>
                         <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
                             <stop offset="0" stop-color="#C8922E"/><stop offset=".3" stop-color="#F0CB6A"/><stop offset=".48" stop-color="#FFF3C8"/><stop offset=".66" stop-color="#E4B24A"/><stop offset="1" stop-color="#B57C20"/>
@@ -130,7 +154,7 @@
                         <linearGradient id="mosque" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="236">
                             <stop offset="0" stop-color="#F0CB6A"/><stop offset="1" stop-color="#8A5A3C" stop-opacity=".55"/>
                         </linearGradient>
-                        <clipPath id="panel"><rect x="5" y="-55" width="400" height="350" rx="30"/></clipPath>
+                        <clipPath id="panel"><rect x="5" y="-90" width="400" height="385" rx="30"/></clipPath>
                         <clipPath id="robe-shape"><path data-part="robe-shape"/></clipPath>
                         <clipPath id="head-shape"><circle r="32"/></clipPath>
                         <!-- Cuts a clean line between the arm and the robe -->
@@ -142,7 +166,7 @@
 
                     <!-- Night sky, from stage 4. The mosque is only in stage 5 -->
                     <g class="stages-4-5" clip-path="url(#panel)">
-                        <rect y="-60" width="410" height="360" fill="url(#sky)"/>
+                        <rect y="-95" width="410" height="395" fill="url(#sky)"/>
                         <g class="stage-5">
                             <circle cx="300" cy="130" r="125" fill="#F0CB6A" opacity=".1"/>
                             <circle cx="300" cy="130" r="88" fill="#F0CB6A" opacity=".12"/>
@@ -154,20 +178,20 @@
                                 <path d="M364 240 V84 H382 V240Z M360 72 H386 V79 H360Z M365 67 C365 54 373 50 373 40 C373 50 381 54 381 67Z"/>
                             </g>
                         </g>
-                        <path class="stage-4" transform="translate(0 -30)" fill="#FFF3C8" d="M128 27 L130.0 34.0 L137 36 L130.0 38.0 L128 45 L126.0 38.0 L119 36 L126.0 34.0Z M178 50 L179.3 54.7 L184 56 L179.3 57.3 L178 62 L176.7 57.3 L172 56 L176.7 54.7Z M232 25 L234.0 32.0 L241 34 L234.0 36.0 L232 43 L230.0 36.0 L223 34 L230.0 32.0Z M36 113 L37.5 118.5 L43 120 L37.5 121.5 L36 127 L34.5 121.5 L29 120 L34.5 118.5Z M62 155 L63.1 158.9 L67 160 L63.1 161.1 L62 165 L60.9 161.1 L57 160 L60.9 158.9Z M292 56 L293.3 60.7 L298 62 L293.3 63.3 L292 68 L290.7 63.3 L286 62 L290.7 60.7Z M352 28 L354.2 35.8 L362 38 L354.2 40.2 L352 48 L349.8 40.2 L342 38 L349.8 35.8Z M372 94 L373.3 98.7 L378 100 L373.3 101.3 L372 106 L370.7 101.3 L366 100 L370.7 98.7Z M318 103 L319.1 106.9 L323 108 L319.1 109.1 L318 113 L316.9 109.1 L313 108 L316.9 106.9Z M270 22 L270.9 25.1 L274 26 L270.9 26.9 L270 30 L269.1 26.9 L266 26 L269.1 25.1Z"/>
-                        <path class="stage-5" transform="translate(0 -30)" fill="#FFF3C8" d="M128 27 L130.0 34.0 L137 36 L130.0 38.0 L128 45 L126.0 38.0 L119 36 L126.0 34.0Z M178 50 L179.3 54.7 L184 56 L179.3 57.3 L178 62 L176.7 57.3 L172 56 L176.7 54.7Z M226 23 L227.5 28.5 L233 30 L227.5 31.5 L226 37 L224.5 31.5 L219 30 L224.5 28.5Z M36 113 L37.5 118.5 L43 120 L37.5 121.5 L36 127 L34.5 121.5 L29 120 L34.5 118.5Z M62 155 L63.1 158.9 L67 160 L63.1 161.1 L62 165 L60.9 161.1 L57 160 L60.9 158.9Z M388 23 L389.5 28.5 L395 30 L389.5 31.5 L388 37 L386.5 31.5 L381 30 L386.5 28.5Z M342 37 L343.1 40.9 L347 42 L343.1 43.1 L342 47 L340.9 43.1 L337 42 L340.9 40.9Z M150 16 L150.9 19.1 L154 20 L150.9 20.9 L150 24 L149.1 20.9 L146 20 L149.1 19.1Z"/>
-                        <path transform="translate(-26 -44)" d="M74 28 A31 31 0 1 0 100 76 A26 26 0 1 1 74 28Z" fill="url(#gold)"/>
+                        <path class="stage-4" transform="translate(0 -55)" fill="#FFF3C8" d="M128 27 L130.0 34.0 L137 36 L130.0 38.0 L128 45 L126.0 38.0 L119 36 L126.0 34.0Z M178 50 L179.3 54.7 L184 56 L179.3 57.3 L178 62 L176.7 57.3 L172 56 L176.7 54.7Z M232 25 L234.0 32.0 L241 34 L234.0 36.0 L232 43 L230.0 36.0 L223 34 L230.0 32.0Z M36 113 L37.5 118.5 L43 120 L37.5 121.5 L36 127 L34.5 121.5 L29 120 L34.5 118.5Z M62 155 L63.1 158.9 L67 160 L63.1 161.1 L62 165 L60.9 161.1 L57 160 L60.9 158.9Z M292 56 L293.3 60.7 L298 62 L293.3 63.3 L292 68 L290.7 63.3 L286 62 L290.7 60.7Z M352 28 L354.2 35.8 L362 38 L354.2 40.2 L352 48 L349.8 40.2 L342 38 L349.8 35.8Z M372 94 L373.3 98.7 L378 100 L373.3 101.3 L372 106 L370.7 101.3 L366 100 L370.7 98.7Z M318 103 L319.1 106.9 L323 108 L319.1 109.1 L318 113 L316.9 109.1 L313 108 L316.9 106.9Z M270 22 L270.9 25.1 L274 26 L270.9 26.9 L270 30 L269.1 26.9 L266 26 L269.1 25.1Z"/>
+                        <path class="stage-5" transform="translate(0 -55)" fill="#FFF3C8" d="M128 27 L130.0 34.0 L137 36 L130.0 38.0 L128 45 L126.0 38.0 L119 36 L126.0 34.0Z M178 50 L179.3 54.7 L184 56 L179.3 57.3 L178 62 L176.7 57.3 L172 56 L176.7 54.7Z M226 23 L227.5 28.5 L233 30 L227.5 31.5 L226 37 L224.5 31.5 L219 30 L224.5 28.5Z M36 113 L37.5 118.5 L43 120 L37.5 121.5 L36 127 L34.5 121.5 L29 120 L34.5 118.5Z M62 155 L63.1 158.9 L67 160 L63.1 161.1 L62 165 L60.9 161.1 L57 160 L60.9 158.9Z M388 23 L389.5 28.5 L395 30 L389.5 31.5 L388 37 L386.5 31.5 L381 30 L386.5 28.5Z M342 37 L343.1 40.9 L347 42 L343.1 43.1 L342 47 L340.9 43.1 L337 42 L340.9 40.9Z M150 16 L150.9 19.1 L154 20 L150.9 20.9 L150 24 L149.1 20.9 L146 20 L149.1 19.1Z"/>
+                        <path transform="translate(-26 -72)" d="M74 28 A31 31 0 1 0 100 76 A26 26 0 1 1 74 28Z" fill="url(#gold)"/>
                         <rect y="236" width="410" height="64" fill="#1B0B3B"/>
                     </g>
-                    <rect class="stage-4" x="5" y="-55" width="400" height="350" rx="30" fill="none" stroke="#A78BFA" stroke-width="4"/>
-                    <rect class="stage-5" x="5" y="-55" width="400" height="350" rx="30" fill="none" stroke="url(#gold)" stroke-width="7"/>
+                    <rect class="stage-4" x="5" y="-90" width="400" height="385" rx="30" fill="none" stroke="#A78BFA" stroke-width="4"/>
+                    <rect class="stage-5" x="5" y="-90" width="400" height="385" rx="30" fill="none" stroke="url(#gold)" stroke-width="7"/>
 
-                    <!-- What the person says when changing position, behind the head -->
+                    <!-- What the person says when changing position -->
                     <g class="bubble" id="bubble">
                         <path data-part="bubble-tail" fill="#FFFAF0"/>
-                        <rect x="192" y="-44" width="200" height="72" rx="22" fill="#FFFAF0"/>
-                        <text data-part="bubble-text" fill="#2D1B69" font-size="26" font-weight="700" text-anchor="middle">
-                            <tspan x="292"></tspan><tspan x="292" dy="29"></tspan>
+                        <rect x="212" y="-84" width="182" height="64" rx="20" fill="#FFFAF0"/>
+                        <text data-part="bubble-text" fill="#2D1B69" font-size="23" font-weight="700" text-anchor="middle">
+                            <tspan x="303"></tspan><tspan x="303" dy="25"></tspan>
                         </text>
                     </g>
 

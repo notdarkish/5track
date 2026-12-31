@@ -15,6 +15,7 @@ And it led me to this! It's not the learning project I had planned, but it's one
 ## What it does
 
 - Shows the prayer times for your city, with a countdown to the next prayer
+- Changes the background with the current prayer, from sunrise at Fajr to a starry night at Isha
 - Lets you check off each prayer, and correct past days if you forgot
 - Keeps count of the prayers you have to make up (qada)
 - Fills a calendar as you go, with complete days in gold

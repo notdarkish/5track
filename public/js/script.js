@@ -116,6 +116,7 @@ function update() {
         startDay(day); // In calendar.js
     }
     showPrayerTimes(now);
+    showSky(getPrayerTimes(currentDay, now), now); // In sky.js
 }
 
 // Called by city.js, everything depends on the city

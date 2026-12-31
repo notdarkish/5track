@@ -182,7 +182,10 @@ function renderStreak() {
     const streak = getStreak();
     const { stage } = STREAK_STAGES.find(({ days }) => streak >= days);
     figure.dataset.stage = stage; // In figure.js, style.css shows the parts of each stage
-    streakText.textContent = `Current streak: ${streak} ${streak === 1 ? "day" : "days"}`;
+    const text = `Current streak: ${streak} ${streak === 1 ? "day" : "days"}`;
+    const hasChanged = streakText.textContent !== text;
+    streakText.textContent = text;
+    return hasChanged;
 }
 
 function changeMonth(offset) {
@@ -237,7 +240,11 @@ for (const box of checkboxes) {
             saveSelectedDay();
         }
         renderCalendar();
-        renderStreak();
+        if (renderStreak()) {
+            streakText.classList.remove("just-updated");
+            void streakText.offsetWidth; // Lets the animation start again if it was still playing
+            streakText.classList.add("just-updated");
+        }
         box.classList.toggle("just-checked", box.checked); // Plays the animation
 
         if (box.checked && checkboxes.every(checkbox => checkbox.checked)) {
@@ -247,6 +254,7 @@ for (const box of checkboxes) {
     box.addEventListener("animationend", () => box.classList.remove("just-checked"));
 }
 
+streakText.addEventListener("animationend", () => streakText.classList.remove("just-updated"));
 previousButton.addEventListener("click", () => changeMonth(-1));
 nextButton.addEventListener("click", () => changeMonth(1));
 document.querySelector("#today-button").addEventListener("click", () => selectDay(today));

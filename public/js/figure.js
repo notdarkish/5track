@@ -126,11 +126,11 @@ function draw(position) {
 
 // Points the bubble towards the head, wherever it is
 function drawBubbleTail(head) {
-    const center = [292, -8];
+    const center = [303, -52]; // The middle of the bubble in index.html
     const target = [head[0] * 0.85 + 30, head[1] * 0.85 + 36]; // Same as the transform of the figure in index.html
     const [x, y] = [target[0] - center[0], target[1] - center[1]];
     const distance = Math.hypot(x, y);
-    const edge = Math.min(100 / Math.abs(x), 36 / Math.abs(y)) * distance;
+    const edge = Math.min(91 / Math.abs(x), 32 / Math.abs(y)) * distance;
     const length = Math.min(edge + 20, distance - HEAD_RADIUS);
     const [dx, dy] = [x / distance, y / distance];
     find("bubble-tail").setAttribute("d", `M${center[0] - dy * 14} ${center[1] + dx * 14}`
@@ -141,7 +141,7 @@ function say(words) {
     const lines = find("bubble-text").children;
     lines[0].textContent = words[0];
     lines[1].textContent = words[1] ?? "";
-    find("bubble-text").setAttribute("y", words.length > 1 ? -14 : 0);
+    find("bubble-text").setAttribute("y", words.length > 1 ? -57 : -44);
 }
 
 const ease = amount => amount * amount * (3 - 2 * amount);

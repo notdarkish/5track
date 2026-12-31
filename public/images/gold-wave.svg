@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" preserveAspectRatio="none">
+  <!-- One wave with gold under it, used to fill the streak text -->
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF3C8"/><stop offset=".3" stop-color="#F7DB8C"/><stop offset=".65" stop-color="#EBC463"/><stop offset="1" stop-color="#D9A23A"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 10 Q15 -4 30 10 T60 10 V100 H0Z" fill="url(#gold)"/>
+</svg>
