@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
     <title>5Track</title>
+    <script src="js/city.js" defer></script>
     <script src="js/calendar.js" defer></script>
     <script src="js/script.js" defer></script>
     <script src="js/account.js" defer></script>
@@ -27,12 +28,17 @@
                 <p class="account-message" id="account-message" role="status"></p>
             </header>
             <section class="framed is-flex is-flex-grow-1 is-flex-direction-column">
-                <h2 class="is-sr-only">Today's Prayers</h2>
+                <h2 class="is-sr-only">Prayers</h2>
+                <div class="editing-day" id="editing-day" hidden>
+                    <p role="status" id="editing-text"></p>
+                    <button class="account-button" id="today-button" type="button">Back to today</button>
+                </div>
                 <ol class="is-flex is-flex-grow-1 is-flex-direction-column">
                     <li class="box is-flex is-flex-grow-1 is-align-items-center">
                         <div class="prayer-info">
                             <label class="is-size-3" for="fajr">Fajr</label>
                             <time class="is-size-5" id="fajr-time">--:--</time>
+                            <span class="countdown" id="fajr-countdown"></span>
                         </div>
                         <input type="checkbox" autocomplete="off" id="fajr">                        
                     </li>
@@ -40,6 +46,7 @@
                         <div class="prayer-info">
                             <label class="is-size-3" for="dhuhr">Dhuhr</label>
                             <time class="is-size-5" id="dhuhr-time">--:--</time>
+                            <span class="countdown" id="dhuhr-countdown"></span>
                         </div>
                         <input type="checkbox" autocomplete="off" id="dhuhr">                       
                     </li>
@@ -47,6 +54,7 @@
                         <div class="prayer-info">
                             <label class="is-size-3" for="asr">Asr</label>
                             <time class="is-size-5" id="asr-time">--:--</time>
+                            <span class="countdown" id="asr-countdown"></span>
                         </div>
                         <input type="checkbox" autocomplete="off" id="asr">                        
                     </li>
@@ -54,6 +62,7 @@
                         <div class="prayer-info">
                             <label class="is-size-3" for="maghrib">Maghrib</label>
                             <time class="is-size-5" id="maghrib-time">--:--</time>
+                            <span class="countdown" id="maghrib-countdown"></span>
                         </div>
                          <input type="checkbox" autocomplete="off" id="maghrib">
                     </li>
@@ -61,6 +70,7 @@
                         <div class="prayer-info">
                             <label class="is-size-3" for="isha">Isha</label>
                             <time class="is-size-5" id="isha-time">--:--</time>
+                            <span class="countdown" id="isha-countdown"></span>
                         </div>
                         <input type="checkbox" autocomplete="off" id="isha">
                     </li>
@@ -73,6 +83,7 @@
                 <h2 class="title is-4">Current Time</h2>
                 <div class="is-flex is-flex-direction-column is-flex-grow-1">
                     <p class="is-size-5" id="current-date">&nbsp;</p>
+                    <p><button class="link-button" id="city-button" type="button" aria-haspopup="dialog"></button></p>
                     <p class="m-auto">
                         <time class="clock-size" id="current-time">--:--</time>
                     </p>
@@ -149,6 +160,20 @@
         </div>
 
     </main>
+
+    <dialog class="city-dialog" id="city-dialog" aria-labelledby="city-title">
+        <div class="city-header">
+            <h2 class="title is-4 mb-0" id="city-title">Change city</h2>
+            <button class="account-button" id="city-close" type="button">Close</button>
+        </div>
+        <form class="city-form" id="city-form">
+            <input class="text-input" name="city-name" type="text" placeholder="Paris, Cairo, Toronto..." aria-label="City name" autocomplete="off" minlength="2" maxlength="80" required>
+            <button class="main-button" type="submit">Search</button>
+        </form>
+        <p class="hint" id="city-status" role="status"></p>
+        <ul id="city-results"></ul>
+        <p class="hint">City search by <a href="https://open-meteo.com/">Open-Meteo</a></p>
+    </dialog>
     
 </body>
 </html>

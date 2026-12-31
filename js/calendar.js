@@ -20,7 +20,11 @@ const STREAK_STAGES = [
     { stage: 1, days: 0 }
 ];
 
+const editingElement = document.querySelector("#editing-day");
+const editingText = document.querySelector("#editing-text");
+
 let today = null;
+let selectedDay = null; // The day shown in the prayer list, today unless another one is clicked
 let shownMonth = null; // YYYY-MM
 
 // Only used when logged in, null means the prayers are saved in the browser
@@ -74,7 +78,7 @@ function saveToAccount(day, prayer, completed) {
         pendingSaves--;
         if (pendingSaves === 0) {
             const shown = checkboxes.filter(box => box.checked).map(box => box.id);
-            const saved = accountHistory[today] || [];
+            const saved = accountHistory[selectedDay] || [];
             // Redraw only after a failed save, so animations aren't cut
             if (shown.length !== saved.length || shown.some(id => !saved.includes(id))) {
                 showSavedPrayers();
@@ -83,27 +87,34 @@ function saveToAccount(day, prayer, completed) {
     });
 }
 
-function saveToday() {
+function saveSelectedDay() {
     const history = readHistory();
-    history[today] = checkboxes.filter(box => box.checked).map(box => box.id);
+    history[selectedDay] = checkboxes.filter(box => box.checked).map(box => box.id);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
 }
 
 function createDay(day, completed) {
-    const element = document.createElement("time");
+    const element = document.createElement("button");
+    element.type = "button";
     element.className = "day";
-    element.dateTime = day;
+    element.dataset.day = day;
     element.textContent = Number(day.slice(-2));
     element.style.setProperty("--day-number", Number(day.slice(-2)));
 
     if (day === today) {
         element.classList.add("is-today");
+        element.setAttribute("aria-current", "date");
     }
 
     if (day > today) {
         element.classList.add("is-future");
+        element.disabled = true;
         return element;
     }
+
+    element.classList.toggle("is-selected", day === selectedDay);
+    element.setAttribute("aria-pressed", day === selectedDay);
+    element.addEventListener("click", () => selectDay(day));
 
     if (completed === checkboxes.length) {
         element.classList.add("is-complete");
@@ -113,7 +124,7 @@ function createDay(day, completed) {
 
     // Shown on hover, and read by screen readers
     const summary = `${completed} of ${checkboxes.length} prayers`;
-    element.title = summary;
+    element.title = `${summary}, click to edit`;
     const hiddenText = document.createElement("span");
     hiddenText.className = "is-sr-only";
     hiddenText.textContent = `, ${summary}`;
@@ -184,7 +195,7 @@ function changeMonth(offset) {
 }
 
 function showSavedPrayers() {
-    const completed = readHistory()[today] || [];
+    const completed = readHistory()[selectedDay] || [];
     for (const box of checkboxes) {
         box.checked = completed.includes(box.id);
     }
@@ -192,26 +203,46 @@ function showSavedPrayers() {
     renderStreak();
 }
 
-// Called by script.js on page load and when a new day starts
+// Shows the prayers of a day in the list, so they can be checked or corrected
+function selectDay(day) {
+    selectedDay = day;
+    shownMonth = day.slice(0, 7);
+    editingElement.hidden = day === today;
+    editingText.textContent = day === today ? "" : new Date(`${day}T00:00:00Z`)
+        .toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
+    showSavedPrayers();
+    update(); // In script.js, shows the prayer times of that day
+
+    // The calendar was redrawn, so give the keyboard focus back to the day
+    calendarElement.querySelector(".is-selected").focus({ preventScroll: true });
+    // On phones the list is above the calendar, out of view
+    if (day !== today && window.matchMedia("(max-width: 768px)").matches) {
+        editingElement.scrollIntoView({ block: "start" });
+    }
+}
+
+// Called by script.js on page load, when a new day starts and when the city changes
 function startDay(day) {
     today = day;
+    selectedDay = day;
     shownMonth = day.slice(0, 7);
+    editingElement.hidden = true;
     showSavedPrayers();
 }
 
 for (const box of checkboxes) {
     box.addEventListener("change", () => {
         if (isUsingAccount()) {
-            saveToAccount(today, box.id, box.checked);
+            saveToAccount(selectedDay, box.id, box.checked);
         } else {
-            saveToday();
+            saveSelectedDay();
         }
         renderCalendar();
         renderStreak();
         box.classList.toggle("just-checked", box.checked); // Plays the animation
 
         if (box.checked && checkboxes.every(checkbox => checkbox.checked)) {
-            document.querySelector(".is-today")?.classList.add("just-completed");
+            calendarElement.querySelector(".is-selected")?.classList.add("just-completed");
         }
     });
     box.addEventListener("animationend", () => box.classList.remove("just-checked"));
@@ -219,6 +250,7 @@ for (const box of checkboxes) {
 
 previousButton.addEventListener("click", () => changeMonth(-1));
 nextButton.addEventListener("click", () => changeMonth(1));
+document.querySelector("#today-button").addEventListener("click", () => selectDay(today));
 
 // Keeps the page in sync if it is open in two tabs
 window.addEventListener("storage", showSavedPrayers);

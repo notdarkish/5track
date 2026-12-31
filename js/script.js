@@ -1,57 +1,41 @@
-const TIME_ZONE = "America/Toronto"; // Montreal's time zone
-const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+// The clock, the prayer times and the next prayer. Days are written as YYYY-MM-DD.
+const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
 const RETRY_DELAY = 60 * 1000;
 
 const dateElement = document.querySelector("#current-date");
 const clockElement = document.querySelector("#current-time");
 
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric"
-});
-
-const clockFormat = new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
-    hour: "2-digit",
-    minute: "2-digit"
-});
-
+let dateFormat;
+let clockFormat;
+let dayFormat;
 let currentDay = null;
-let loadedDay = null; // The day the displayed prayer times belong to
-let lastAttempt = 0;
+let prayerTimes = new Map(); // day -> { times, lastAttempt }, times is null until loaded
 
-// Today's date in Montreal, as DD-MM-YYYY (the format the API expects)
-function getMontrealDay(now) {
-    return new Intl.DateTimeFormat("en-GB", {
-        timeZone: TIME_ZONE,
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric"
-    }).format(now).replaceAll("/", "-");
+// The formats depend on the city's time zone
+function createFormats() {
+    const { timeZone } = city; // In city.js
+    dateFormat = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", year: "numeric", month: "long", day: "numeric" });
+    clockFormat = new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", minute: "2-digit" });
+    dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
-// "14:01" becomes "02:01 PM"
-function to12Hour(time) {
-    const [hours, minutes] = time.split(":");
-    const period = hours >= 12 ? "PM" : "AM";
-    const hour = String(hours % 12 || 12).padStart(2, "0");
-    return `${hour}:${minutes} ${period}`;
+// The city's date, as YYYY-MM-DD
+function getCityDay(now) {
+    const parts = Object.fromEntries(dayFormat.formatToParts(now).map(({ type, value }) => [type, value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-function showPrayerTimes(timings) {
-    for (const prayer of PRAYERS) {
-        const element = document.querySelector(`#${prayer.toLowerCase()}-time`);
-        element.textContent = timings ? to12Hour(timings[prayer]) : "--:--";
-        element.dateTime = timings ? timings[prayer] : "";
-    }
+function getNextDay(day) {
+    const date = new Date(`${day}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + 1);
+    return date.toISOString().slice(0, 10);
 }
 
-async function loadPrayerTimes(day) {
-    // method=2 is ISNA, the usual calculation method in North America
-    const url = `https://api.aladhan.com/v1/timings/${day}?latitude=45.5017&longitude=-73.5673&method=2&timezonestring=${TIME_ZONE}`;
+async function loadPrayerTimes(day, entry) {
+    // Without a calculation method, the API uses the one of the closest authority (ISNA in North America)
+    const apiDay = day.split("-").reverse().join("-");
+    const url = `https://api.aladhan.com/v1/timings/${apiDay}?latitude=${city.latitude}&longitude=${city.longitude}`
+        + `&timezonestring=${encodeURIComponent(city.timeZone)}&iso8601=true`;
 
     try {
         const response = await fetch(url);
@@ -59,12 +43,63 @@ async function loadPrayerTimes(day) {
             throw new Error(`API answered with status ${response.status}`);
         }
         const { data } = await response.json();
-        showPrayerTimes(data.timings);
-        loadedDay = day;
+        const { Fajr, Dhuhr, Asr, Maghrib, Isha } = data.timings;
+        entry.times = [Fajr, Dhuhr, Asr, Maghrib, Isha].map(time => new Date(time));
+        update();
     } catch (error) {
         console.error("Could not load the prayer times:", error);
-        showPrayerTimes(null); // Better no time than a wrong one
     }
+}
+
+// Returns null while the times load, and tries again every minute if the API failed
+function getPrayerTimes(day, now) {
+    let entry = prayerTimes.get(day);
+    if (!entry) {
+        entry = { times: null, lastAttempt: 0 };
+        prayerTimes.set(day, entry);
+    }
+    if (!entry.times && now - entry.lastAttempt >= RETRY_DELAY) {
+        entry.lastAttempt = now.getTime();
+        loadPrayerTimes(day, entry);
+    }
+    return entry.times;
+}
+
+function getNextPrayer(now) {
+    const todayTimes = getPrayerTimes(currentDay, now);
+    if (!todayTimes) {
+        return null;
+    }
+    const index = todayTimes.findIndex(time => time > now);
+    if (index !== -1) {
+        return { index, time: todayTimes[index], isTomorrow: false };
+    }
+    // After Isha, the next prayer is tomorrow's Fajr
+    const tomorrowTimes = getPrayerTimes(getNextDay(currentDay), now);
+    return tomorrowTimes && { index: 0, time: tomorrowTimes[0], isTomorrow: true };
+}
+
+function formatCountdown(milliseconds) {
+    const minutes = Math.ceil(milliseconds / 60000);
+    const hours = Math.floor(minutes / 60);
+    return hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+function showPrayerTimes(now) {
+    const times = getPrayerTimes(selectedDay, now); // In calendar.js
+    const next = selectedDay === currentDay ? getNextPrayer(now) : null;
+
+    PRAYERS.forEach((prayer, index) => {
+        const timeElement = document.querySelector(`#${prayer}-time`);
+        timeElement.textContent = times ? clockFormat.format(times[index]) : "--:--";
+        timeElement.dateTime = times ? times[index].toISOString() : "";
+
+        const isNext = next?.index === index;
+        timeElement.closest("li").classList.toggle("is-next", isNext);
+        document.querySelector(`#${prayer}-countdown`).textContent = isNext
+            ? `${next.isTomorrow ? "Tomorrow, in" : "In"} ${formatCountdown(next.time - now)}`
+            : "";
+    });
 }
 
 function update() {
@@ -73,18 +108,21 @@ function update() {
     clockElement.textContent = clockFormat.format(now);
     clockElement.dateTime = now.toISOString();
 
-    const day = getMontrealDay(now);
+    const day = getCityDay(now);
     if (day !== currentDay) {
         currentDay = day;
-        startDay(day.split("-").reverse().join("-")); // In calendar.js, uses YYYY-MM-DD
+        startDay(day); // In calendar.js
     }
-
-    // Runs on page load, after midnight, and again every minute if the API failed
-    if (day !== loadedDay && now - lastAttempt >= RETRY_DELAY) {
-        lastAttempt = now.getTime();
-        loadPrayerTimes(day);
-    }
+    showPrayerTimes(now);
 }
 
-update();
+// Called by city.js, everything depends on the city
+function changeCity() {
+    prayerTimes = new Map();
+    currentDay = null;
+    createFormats();
+    update();
+}
+
+changeCity();
 setInterval(update, 1000);

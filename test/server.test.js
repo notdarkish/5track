@@ -1,4 +1,8 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { DatabaseSync } = require("node:sqlite");
 const { test, before, after } = require("node:test");
 const { createApp, openDatabase } = require("../server.js");
 
@@ -65,6 +69,34 @@ test("saves prayers separately for each account", async () => {
 
     await send("PUT", path, { completed: false }, one.cookie);
     assert.deepEqual((await send("GET", "/api/me", null, one.cookie)).data.history, {});
+});
+
+test("saves the city in the account", async () => {
+    const city = { name: "Cairo, Egypt", latitude: 30.06, longitude: 31.25, timeZone: "Africa/Cairo" };
+    const { cookie } = await send("POST", "/api/signup", { username: "traveler", password: "long password", city });
+    assert.deepEqual((await send("GET", "/api/me", null, cookie)).data.city, city);
+
+    const paris = { name: "Paris, France", latitude: 48.85, longitude: 2.35, timeZone: "Europe/Paris" };
+    assert.equal((await send("PUT", "/api/city", paris)).status, 401);
+    assert.equal((await send("PUT", "/api/city", { ...paris, timeZone: "Mars/Base" }, cookie)).status, 400);
+    assert.equal((await send("PUT", "/api/city", { ...paris, latitude: 200 }, cookie)).status, 400);
+    assert.equal((await send("PUT", "/api/city", paris, cookie)).status, 204);
+    assert.deepEqual((await send("GET", "/api/me", null, cookie)).data.city, paris);
+});
+
+test("upgrades a database made before cities existed", () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "5track-"));
+    const file = path.join(folder, "old.db");
+    const old = new DatabaseSync(file);
+    old.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL)");
+    old.exec("INSERT INTO users (username, password_hash) VALUES ('old', 'x')");
+    old.close();
+
+    const db = openDatabase(file);
+    assert.deepEqual({ ...db.prepare("SELECT username, city FROM users").get() }, { username: "old", city: null });
+    db.close();
+    openDatabase(file).close(); // Opening it again is fine
+    fs.rmSync(folder, { recursive: true });
 });
 
 test("log out ends the session on the server", async () => {
