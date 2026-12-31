@@ -1,0 +1,43 @@
+# 5Track
+
+A simple website to track the five daily prayers: Fajr, Dhuhr, Asr, Maghrib and Isha.
+
+**Try it here: [5track-puce.vercel.app](https://5track-puce.vercel.app)**
+
+## Why I made this
+
+I didn't do too well in my Web Application class, so I started this project to relearn HTML, CSS, JavaScript and the rest by building something real.
+
+Along the way, I realized that it was a bit too complex for where I'm at. But it was still something I really need in my life, so I didn't want to drop it. I decided to do at least a bit of the work myself, then let Claude handle all the complicated stuff.
+
+And it led me to this! It's not the learning project I had planned, but it's one I actually use.
+
+## What it does
+
+- Shows the prayer times for your city, with a countdown to the next prayer
+- Lets you check off each prayer, and correct past days if you forgot
+- Fills a calendar as you go, with complete days in gold
+- Counts your streak of complete days, with an image that changes as it grows
+- Works without an account, or with one to find your prayers on all your devices
+- Can be added to your phone's home screen like an app
+
+## Built with
+
+- HTML, CSS, JavaScript and [Bulma](https://bulma.io)
+- [Node.js](https://nodejs.org) and [Express](https://expressjs.com) for the accounts
+- SQLite for the database, hosted on [Turso](https://turso.tech)
+- [Vercel](https://vercel.com) to put it online
+- [Aladhan](https://aladhan.com/prayer-times-api) for the prayer times, and [Open-Meteo](https://open-meteo.com) for the city search
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 24 or newer. Download the project, open a terminal in its folder, then run:
+
+```
+npm install
+npm start
+```
+
+Then open http://localhost:3000. Accounts and prayers are saved in a local file, `data/5track.db`, so there is nothing to set up.
+
+To run the tests, use `npm test`.
