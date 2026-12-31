@@ -314,8 +314,84 @@ li.box.is-next {
     display: none;
 }
 
-/* Window to change the city */
-.city-dialog {
+/* Prayers to make up: the button under the list, and its window */
+.qada-button {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 12px;
+    padding: 10px 20px;
+    font: inherit;
+    color: white;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.qada-button strong {
+    color: inherit;
+}
+
+.qada-button:hover,
+.qada-button:focus-visible {
+    border-color: #FFFAF0;
+    outline: none;
+}
+
+.qada-list {
+    margin: 12px 0;
+}
+
+.qada-list li {
+    align-items: center;
+    padding: 6px 0;
+}
+
+.qada-list label {
+    flex: 1;
+    font-size: 1.15rem;
+}
+
+.qada-list button {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    font: inherit;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: white;
+    background-color: rgba(0, 0, 0, 0.3);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation; /* No zoom when tapping fast */
+}
+
+.qada-list button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.qada-list button:focus-visible {
+    outline: 2px solid #FFFAF0;
+    outline-offset: 2px;
+}
+
+.qada-list .text-input {
+    width: 84px;
+    margin-top: 0;
+    padding: 8px 4px;
+    text-align: center;
+    appearance: textfield;
+}
+
+.qada-list .text-input::-webkit-inner-spin-button {
+    appearance: none;
+}
+
+/* Windows to change the city and the prayers to make up */
+.dialog {
     width: min(440px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
     margin: auto;
@@ -327,11 +403,11 @@ li.box.is-next {
     border-radius: 16px;
 }
 
-.city-dialog::backdrop {
+.dialog::backdrop {
     background-color: rgba(0, 0, 0, 0.6);
 }
 
-.city-header {
+.dialog-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -371,7 +447,7 @@ li.box.is-next {
     margin-bottom: 6px;
 }
 
-.city-dialog a {
+.dialog a {
     color: inherit;
     text-decoration: underline;
 }
@@ -633,6 +709,10 @@ li.box.is-next {
 
     .countdown {
         font-size: 0.875rem;
+    }
+
+    .qada-button {
+        padding: 10px 16px;
     }
 
     .editing-day {

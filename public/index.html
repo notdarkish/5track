@@ -15,6 +15,7 @@
     <title>5Track</title>
     <script src="js/city.js" defer></script>
     <script src="js/calendar.js" defer></script>
+    <script src="js/qada.js" defer></script>
     <script src="js/script.js" defer></script>
     <script src="js/account.js" defer></script>
 </head>
@@ -78,6 +79,10 @@
                         <input type="checkbox" autocomplete="off" id="isha">
                     </li>
                 </ol>
+                <button class="qada-button" id="qada-button" type="button" aria-haspopup="dialog">
+                    <span>Prayers to make up</span>
+                    <strong id="qada-total">0</strong>
+                </button>
             </section>
         </div>
 
@@ -164,8 +169,8 @@
 
     </main>
 
-    <dialog class="city-dialog" id="city-dialog" aria-labelledby="city-title">
-        <div class="city-header">
+    <dialog class="dialog" id="city-dialog" aria-labelledby="city-title">
+        <div class="dialog-header">
             <h2 class="title is-4 mb-0" id="city-title">Change city</h2>
             <button class="account-button" id="city-close" type="button">Close</button>
         </div>
@@ -176,6 +181,47 @@
         <p class="hint" id="city-status" role="status"></p>
         <ul id="city-results"></ul>
         <p class="hint">City search by <a href="https://open-meteo.com/">Open-Meteo</a></p>
+    </dialog>
+
+    <dialog class="dialog" id="qada-dialog" aria-labelledby="qada-title">
+        <div class="dialog-header">
+            <h2 class="title is-4 mb-0" id="qada-title">Prayers to make up</h2>
+            <button class="account-button" id="qada-close" type="button">Close</button>
+        </div>
+        <p class="hint">Tap &minus; each time you make one up, or type your own number.</p>
+        <ul class="qada-list" id="qada-list">
+            <li data-prayer="fajr">
+                <label for="qada-fajr">Fajr</label>
+                <button class="qada-less" type="button" aria-label="Made up one Fajr">&minus;</button>
+                <input class="text-input" id="qada-fajr" type="number" inputmode="numeric" min="0" max="99999" autocomplete="off">
+                <button class="qada-more" type="button" aria-label="Add one missed Fajr">+</button>
+            </li>
+            <li data-prayer="dhuhr">
+                <label for="qada-dhuhr">Dhuhr</label>
+                <button class="qada-less" type="button" aria-label="Made up one Dhuhr">&minus;</button>
+                <input class="text-input" id="qada-dhuhr" type="number" inputmode="numeric" min="0" max="99999" autocomplete="off">
+                <button class="qada-more" type="button" aria-label="Add one missed Dhuhr">+</button>
+            </li>
+            <li data-prayer="asr">
+                <label for="qada-asr">Asr</label>
+                <button class="qada-less" type="button" aria-label="Made up one Asr">&minus;</button>
+                <input class="text-input" id="qada-asr" type="number" inputmode="numeric" min="0" max="99999" autocomplete="off">
+                <button class="qada-more" type="button" aria-label="Add one missed Asr">+</button>
+            </li>
+            <li data-prayer="maghrib">
+                <label for="qada-maghrib">Maghrib</label>
+                <button class="qada-less" type="button" aria-label="Made up one Maghrib">&minus;</button>
+                <input class="text-input" id="qada-maghrib" type="number" inputmode="numeric" min="0" max="99999" autocomplete="off">
+                <button class="qada-more" type="button" aria-label="Add one missed Maghrib">+</button>
+            </li>
+            <li data-prayer="isha">
+                <label for="qada-isha">Isha</label>
+                <button class="qada-less" type="button" aria-label="Made up one Isha">&minus;</button>
+                <input class="text-input" id="qada-isha" type="number" inputmode="numeric" min="0" max="99999" autocomplete="off">
+                <button class="qada-more" type="button" aria-label="Add one missed Isha">+</button>
+            </li>
+        </ul>
+        <p class="form-error" id="qada-message" role="alert"></p>
     </dialog>
     
 </body>

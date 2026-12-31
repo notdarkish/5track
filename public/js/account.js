@@ -19,12 +19,14 @@ async function loadAccount() {
 async function showAccount() {
     // Wait to know where to save before accepting changes
     checkboxes.forEach(box => box.disabled = true);
+    qadaButton.disabled = true;
     try {
         const account = await loadAccount();
         if (account) {
             accountName.textContent = account.username;
             accountName.title = account.username;
             useAccountHistory(account.history);
+            useAccountQada(account.qada); // In qada.js
             useCity(account.city); // In city.js, does nothing if the account has no city yet
         }
         accountInfo.hidden = !account;
@@ -35,6 +37,7 @@ async function showAccount() {
         accountMessage.textContent = "Accounts are unavailable. Prayers are saved in this browser only.";
     } finally {
         checkboxes.forEach(box => box.disabled = false);
+        qadaButton.disabled = false;
     }
 }
 
@@ -52,6 +55,23 @@ async function savePrayer(day, prayer, completed) {
     if (!response.ok) {
         throw new Error(`Server answered with status ${response.status}`);
     }
+}
+
+// Called by qada.js when a counter changes, returns the new count
+async function saveQada(prayer, update) {
+    const response = await fetch(`/api/qada/${prayer}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(update),
+        keepalive: true
+    });
+    if (response.status === 401) {
+        location.href = "/login"; // The session expired
+    }
+    if (!response.ok) {
+        throw new Error(`Server answered with status ${response.status}`);
+    }
+    return (await response.json()).count;
 }
 
 // Called by city.js when another city is chosen
@@ -92,6 +112,7 @@ document.addEventListener("visibilitychange", async () => {
             location.reload(); // Logged out, or changed account, in another tab
         } else if (pendingSaves === 0) {
             useAccountHistory(account.history);
+            useAccountQada(account.qada); // In qada.js
             useCity(account.city);
         }
     } catch (error) {

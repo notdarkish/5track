@@ -18,9 +18,10 @@ function readLocalHistory() {
     }
 }
 
-function readLocalCity() {
+// Reads what city.js and qada.js saved
+function readLocal(key) {
     try {
-        return JSON.parse(localStorage.getItem("city")); // Saved by city.js
+        return JSON.parse(localStorage.getItem(key));
     } catch {
         return null;
     }
@@ -29,7 +30,8 @@ function readLocalCity() {
 function showMode() {
     const signup = isSignup();
     const title = signup ? "Sign up" : "Log in";
-    const hasLocalPrayers = Object.values(readLocalHistory()).some(prayers => prayers.length > 0);
+    const hasLocalPrayers = Object.values(readLocalHistory()).some(prayers => prayers.length > 0)
+        || Object.values(readLocal("qada") ?? {}).some(count => count > 0);
 
     document.title = `${title} - 5Track`;
     document.querySelector("#form-title").textContent = title;
@@ -49,7 +51,8 @@ async function submitForm(event) {
     const body = { username: form.username.value.trim(), password: form.password.value };
     if (signup) {
         body.history = readLocalHistory();
-        body.city = readLocalCity();
+        body.city = readLocal("city");
+        body.qada = readLocal("qada");
     }
 
     errorElement.textContent = "";
@@ -67,6 +70,7 @@ async function submitForm(event) {
         }
         if (signup) {
             localStorage.removeItem(STORAGE_KEY); // Now saved in the account
+            localStorage.removeItem("qada");
         }
         location.href = "/";
     } catch {

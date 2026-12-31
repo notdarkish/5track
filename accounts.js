@@ -10,6 +10,7 @@ const IS_ON_VERCEL = Boolean(process.env.VERCEL);
 const SCRYPT_OPTIONS = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
 
 const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
+const MAX_QADA = 99999; // Prayers to make up, for each of the five
 const SESSION_COOKIE = "session";
 const SESSION_LENGTH = 30 * 24 * 60 * 60 * 1000; // 30 days
 const ATTEMPTS_WINDOW = 15 * 60 * 1000;
@@ -50,6 +51,12 @@ async function createTables(db) {
             day TEXT NOT NULL,
             prayer TEXT NOT NULL,
             PRIMARY KEY (user_id, day, prayer)
+        )`,
+        `CREATE TABLE IF NOT EXISTS qada (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            prayer TEXT NOT NULL,
+            count INTEGER NOT NULL,
+            PRIMARY KEY (user_id, prayer)
         )`,
         `CREATE TABLE IF NOT EXISTS attempts (
             key TEXT PRIMARY KEY,
@@ -123,6 +130,10 @@ function listPrayers(history) {
     return Object.entries(history)
         .filter(([day, prayers]) => isValidDay(day) && Array.isArray(prayers))
         .flatMap(([day, prayers]) => PRAYERS.filter(prayer => prayers.includes(prayer)).map(prayer => [day, prayer]));
+}
+
+function isValidQada(count) {
+    return Number.isInteger(count) && count >= 0 && count <= MAX_QADA;
 }
 
 function getToken(req) {
@@ -213,7 +224,7 @@ function createAccounts(db) {
     });
 
     router.post("/signup", async (req, res) => {
-        const { username, password, history, city } = req.body ?? {};
+        const { username, password, history, city, qada } = req.body ?? {};
         if (typeof username !== "string" || !/^[A-Za-z0-9_-]{3,30}$/.test(username)) {
             return res.status(400).json({ error: "Usernames need 3 to 30 letters, numbers, - or _." });
         }
@@ -240,6 +251,10 @@ function createAccounts(db) {
                         FROM users, json_each(?) WHERE username = ?`,
                     args: [JSON.stringify(listPrayers(history)), username]
                 },
+                ...PRAYERS.filter(prayer => isValidQada(qada?.[prayer])).map(prayer => ({
+                    sql: "INSERT INTO qada (user_id, prayer, count) SELECT id, ?, ? FROM users WHERE username = ?",
+                    args: [prayer, qada[prayer], username]
+                })),
                 ...session.queries
             ], "write");
         } catch (error) {
@@ -289,16 +304,21 @@ function createAccounts(db) {
     });
 
     router.get("/me", requireUser, async (req, res) => {
-        const { rows } = await db.execute({
-            sql: "SELECT day, prayer FROM completed_prayers WHERE user_id = ?",
-            args: [req.user.id]
-        });
+        const [{ rows }, { rows: qadaRows }] = await db.batch([
+            { sql: "SELECT day, prayer FROM completed_prayers WHERE user_id = ?", args: [req.user.id] },
+            { sql: "SELECT prayer, count FROM qada WHERE user_id = ?", args: [req.user.id] }
+        ], "read");
         // Same format as the browser's saved data: { "2026-12-30": ["fajr", "asr"] }
         const history = {};
         for (const { day, prayer } of rows) {
             (history[day] ??= []).push(prayer);
         }
-        res.json({ username: req.user.username, city: JSON.parse(req.user.city), history });
+        res.json({
+            username: req.user.username,
+            city: JSON.parse(req.user.city),
+            history,
+            qada: Object.fromEntries(qadaRows.map(({ prayer, count }) => [prayer, count]))
+        });
     });
 
     router.put("/city", requireUser, async (req, res) => {
@@ -324,6 +344,24 @@ function createAccounts(db) {
             args: [req.user.id, day, prayer]
         });
         res.status(204).end();
+    });
+
+    // Sets a counter with { count: 12 }, or adds to it with { change: -1 }
+    router.put("/qada/:prayer", requireUser, async (req, res) => {
+        const { prayer } = req.params;
+        const { count, change } = req.body ?? {};
+        const isValid = change === undefined ? isValidQada(count) : change === 1 || change === -1;
+        if (!PRAYERS.includes(prayer) || !isValid) {
+            return res.status(400).json({ error: "This number is not valid." });
+        }
+        const { rows } = await db.execute({
+            sql: `INSERT INTO qada (user_id, prayer, count) VALUES (:user, :prayer, MAX(0, :value))
+                ON CONFLICT (user_id, prayer) DO UPDATE SET
+                    count = CASE WHEN :isChange THEN MIN(:max, MAX(0, count + :value)) ELSE :value END
+                RETURNING count`,
+            args: { user: req.user.id, prayer, value: change ?? count, isChange: change === undefined ? 0 : 1, max: MAX_QADA }
+        });
+        res.json({ count: rows[0].count });
     });
 
     router.use((req, res) => res.status(404).json({ error: "Not found." }));

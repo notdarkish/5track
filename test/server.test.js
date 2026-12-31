@@ -4,8 +4,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { test, before, after } = require("node:test");
 
-// A temporary database, never the real one. The accent checks that folders like "Collège" work.
-const folder = fs.mkdtempSync(path.join(os.tmpdir(), "5track-é "));
+// A temporary database, never the real one. The accent checks that folders like "CollÃ¨ge" work.
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), "5track-Ã© "));
 process.env.DATA_DIR = folder;
 delete process.env.TURSO_DATABASE_URL;
 const { openDatabase } = require("../accounts.js");
@@ -92,6 +92,28 @@ test("saves the city in the account", async () => {
     assert.equal((await send("PUT", "/api/city", { ...paris, latitude: 200 }, cookie)).status, 400);
     assert.equal((await send("PUT", "/api/city", paris, cookie)).status, 204);
     assert.deepEqual((await send("GET", "/api/me", null, cookie)).data.city, paris);
+});
+
+test("counts the prayers to make up", async () => {
+    const qada = { fajr: 12, asr: -3, isha: 1.5, lunch: 4 };
+    const { cookie } = await send("POST", "/api/signup", { username: "counter", password: "long password", qada });
+    const put = (prayer, body) => send("PUT", `/api/qada/${prayer}`, body, cookie);
+    assert.deepEqual((await send("GET", "/api/me", null, cookie)).data.qada, { fajr: 12 });
+
+    // Changes sent at the same time are all counted
+    await Promise.all([1, 2, 3].map(() => put("fajr", { change: -1 })));
+    assert.deepEqual((await put("fajr", { change: 1 })).data, { count: 10 });
+    assert.deepEqual((await put("asr", { change: -1 })).data, { count: 0 });
+    assert.deepEqual((await put("asr", { change: 1 })).data, { count: 1 });
+    assert.deepEqual((await put("isha", { count: 99999 })).data, { count: 99999 });
+    assert.deepEqual((await put("isha", { change: 1 })).data, { count: 99999 });
+    assert.deepEqual((await put("isha", { count: 0 })).data, { count: 0 });
+
+    for (const body of [{ count: -1 }, { count: 1.5 }, { count: "5" }, { count: 100000 }, { change: 50 }, {}]) {
+        assert.equal((await put("fajr", body)).status, 400, JSON.stringify(body));
+    }
+    assert.equal((await put("lunch", { count: 1 })).status, 400);
+    assert.equal((await send("PUT", "/api/qada/fajr", { count: 1 })).status, 401);
 });
 
 test("keeps the accounts of an older database", async () => {
